@@ -44,15 +44,15 @@
 <body>
 <header class="top">
   <a class="brand" href="{{ url_for('index') }}">Team Video Studio</a>
-  <nav><a href="{{ url_for('index') }}" class="{{ 'on' if tab == 'team' }}">Team videos</a>
-    <a href="{{ url_for('country_index') }}" class="{{ 'on' if tab == 'country' }}">Country comparison</a>
-    <a href="{{ url_for('settings') }}" class="{{ 'on' if tab == 'settings' }}">Settings</a></nav>
+  <nav><a href="{{ url_for('index') }}" class="{{ 'on' if tab == 'team' }}">Team</a>
+    <a href="{{ url_for('country_index') }}" class="{{ 'on' if tab == 'country' }}">Individual</a></nav>
 </header>
 <main>
   {% if missing_keys %}
   <div class="error"><strong>The app can't make videos yet.</strong> {{ missing_keys|join(' and ') }}
     {{ 'is' if missing_keys|length == 1 else 'are' }} missing from the <code>.env</code> file.
-    <a href="{{ url_for('settings') }}">How to add your keys</a></div>
+    Open the <code>.env</code> file in the team-video-studio folder, add the key (for example <code>ELEVENLABS_API_KEY=...</code>),
+    then stop the app (Ctrl+C) and start it again.</div>
   {% endif %}
   {% with msgs = get_flashed_messages() %}{% for m in msgs %}<div class="flash">{{ m }}</div>{% endfor %}{% endwith %}
   {% block body %}{% endblock %}

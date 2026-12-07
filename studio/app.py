@@ -88,7 +88,7 @@ def country_index():
 def _keys_ok(back):
     if config.missing_keys():
         flash("Add your keys first: " + " and ".join(config.missing_keys()) + " missing from the .env file. "
-              "Settings shows how.")
+              "Open the .env file in the team-video-studio folder, add the key, then stop the app (Ctrl+C) and start it again.")
         return False
     return True
 
@@ -103,7 +103,7 @@ def create_country():
     person = form.get("person", "").strip()
     if not person:
         flash("Add the name of the person you work with."); return redirect(url_for("country_index"))
-    info = {"person": person, "pronoun": form.get("pronoun", "they"), "relation": form.get("relation", "manage")}
+    info = {"person": person, "pronoun": form.get("pronoun", "they"), "relation": "manage"}
     typed = None
     if not (f and f.filename):
         try:
@@ -231,7 +231,7 @@ def _save_country_values(pid, p):
     them = [num(f"c{r}", old["people"][1]["values"][r]) for r in range(5)]
     v = country.make_values(you, form.get("country", old.get("country", "")).strip() or old.get("country", ""), them,
                             form.get("person", old.get("person", "")), form.get("pronoun", old.get("pronoun", "they")),
-                            form.get("relation", old.get("relation", "manage")), old.get("notes", ""))
+                            "manage", old.get("notes", ""))
     db.write_json(pid, "values.json", v)
     db.q("UPDATE projects SET name=?, leader=?, updated=? WHERE id=?", (country.title_for(v), v["person"], time.time(), pid))
     if form.get("action") == "script":
@@ -290,7 +290,11 @@ def _parse_script(form, names, old=None):
 def save_script(pid):
     get_project(pid)
     values = db.read_json(pid, "values.json")
+    p = get_project(pid)
     s = _parse_script(request.form, [x["name"] for x in values["people"]], db.read_json(pid, "script.json"))
+    if p["kind"] == "country":
+        from .pipeline import country
+        s = country.timed_changes(s)
     values["show_title"] = bool(request.form.get("show_title"))
     db.write_json(pid, "values.json", values)
     db.write_json(pid, "script.json", s)
@@ -302,7 +306,7 @@ def save_script(pid):
         uploading = bool(request.files.get("narration") and request.files["narration"].filename)
         if config.missing_keys(voice=not uploading):
             flash("Add your keys first: " + " and ".join(config.missing_keys(voice=not uploading)) +
-                  " missing from the .env file. Settings shows how.")
+                  " missing from the .env file. Open the .env file in the team-video-studio folder, add the key, then stop the app (Ctrl+C) and start it again.")
             return redirect(url_for("project", pid=pid, step="script"))
         params = {"voice_id": request.form.get("voice_id", "").strip() or None,
                   "captions": bool(request.form.get("captions")),
@@ -387,27 +391,6 @@ def module_zip(pid, vid):
     out = path.with_suffix(".module.zip")
     module.package(path, title, lambda **kw: render_template("module.html", **kw), out)
     return send_file(out, as_attachment=True, download_name=f"{path.stem} (module).zip")
-
-
-# ------------------------------------------------------------------ settings
-
-@app.route("/settings", methods=["GET", "POST"])
-def settings():
-    assets = config.DATA_DIR / "assets"; assets.mkdir(parents=True, exist_ok=True)
-    if request.method == "POST":
-        f = request.files.get("descriptions")
-        if f and f.filename:
-            f.save(assets / "descriptions.png"); flash("End screen saved. New videos will finish on it.")
-        if request.form.get("remove"):
-            (assets / "descriptions.png").unlink(missing_ok=True); flash("End screen removed.")
-        return redirect(url_for("settings"))
-    return render_template("settings.html", tab="settings", has_desc=(assets / "descriptions.png").exists(),
-                           voice_id=config.ELEVENLABS_VOICE_ID, model=config.CLAUDE_MODEL)
-
-
-@app.get("/settings/descriptions.png")
-def descriptions_png():
-    return send_file(config.DATA_DIR / "assets" / "descriptions.png")
 
 
 def create_app(start_worker=True):

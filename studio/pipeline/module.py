@@ -15,11 +15,20 @@ def chapters(script, timeline):
     units = script["units"]
     if len(timeline) != len(units):
         return {"sections": [[0, "Start"]], "pauses": []}
+    # stop in the middle of the quiet after the paragraph, well clear of its last sound
+    pause_after = {}
+    for i, u in enumerate(units):
+        if u.get("pause"):
+            end = timeline[i]["end"]
+            nxt = timeline[i + 1]["start"] if i + 1 < len(timeline) else end + 1.0
+            pause_after[i] = round(max(end + 0.3, (end + nxt) / 2), 2)
     secs = []
     for name, idx in script_sections(units):
         start = 0.0 if not secs else max(0.0, timeline[idx[0]]["start"] - 0.4)
+        if idx[0] - 1 in pause_after:   # a section starts just after its Continue point, never before it
+            start = max(start, pause_after[idx[0] - 1] + 0.05)
         secs.append([round(start, 2), name])
-    pauses = [round(timeline[i]["end"] + 0.15, 2) for i, u in enumerate(units) if u.get("pause")]
+    pauses = sorted(pause_after.values())
     return {"sections": secs, "pauses": pauses}
 
 

@@ -73,23 +73,64 @@ def test_elevenlabs_error_is_reported(monkeypatch):
         voice._elevenlabs("Hi.", "", "", "v")
 
 
-def test_real_voice_path_uses_clip_lengths_and_alignment(monkeypatch, tmp_path):
-    lengths = iter([2.0, 1.5, 1.0])
+def _speech_with_pauses(tmp_path, texts, secs_per_char=0.05, pause=0.4):
+    """Noise for each paragraph, real silence between them, and character timings to match."""
+    import subprocess
+    parts, chars, st, en, t = [], [], [], [], 0.0
+    for k, text in enumerate(texts):
+        if k:
+            for ch in "\n\n":
+                chars.append(ch); st.append(t); en.append(t + pause / 2); t += pause / 2
+            parts.append(("sil", pause))
+        for ch in text:
+            chars.append(ch); st.append(t); en.append(t + secs_per_char); t += secs_per_char
+        parts.append(("tone", len(text) * secs_per_char))
+    files = []
+    for n, (kind, d) in enumerate(parts):
+        f = tmp_path / f"p{n}.wav"
+        src = f"anoisesrc=d={d}:a=0.3" if kind == "tone" else f"anullsrc=r=44100:cl=mono"
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", src, "-t", f"{d:.3f}", "-ar", "44100",
+                        "-ac", "1", str(f)], check=True)
+        files.append(f.name)
+    (tmp_path / "l.txt").write_text("".join(f"file '{x}'\n" for x in files))
+    out = tmp_path / f"joined{len(texts)}.mp3"
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(tmp_path / "l.txt"),
+                    "-c:a", "libmp3lame", str(out)], check=True)
+    return out.read_bytes(), {"characters": chars, "character_start_times_seconds": st, "character_end_times_seconds": en}
+
+
+def test_each_section_is_voiced_in_one_go_and_cut_in_its_pauses(monkeypatch, tmp_path):
+    script = {"title": "T", "frames": SCRIPT["frames"],
+              "units": [dict(SCRIPT["units"][0], section="Intro"), SCRIPT["units"][1],
+                        dict(SCRIPT["units"][2], section="Risk")]}
+    calls = []
 
     def fake_tts(text, prev, nxt, voice_id):
-        secs = next(lengths)
-        chars = list(text)
-        step = secs / len(chars)
-        align = {"characters": chars, "character_start_times_seconds": [i * step for i in range(len(chars))],
-                 "character_end_times_seconds": [(i + 1) * step for i in range(len(chars))]}
-        return tone_mp3(tmp_path / f"{secs}.mp3", secs).read_bytes(), align
+        calls.append(text)
+        return _speech_with_pauses(tmp_path, text.split("\n\n"))
 
     monkeypatch.setattr(voice, "_elevenlabs", fake_tts)
     pdir = db.project_dir(2)
-    info = voice.narrate(pdir, SCRIPT, voice_id="v")
+    voice.narrate(pdir, script, voice_id="v")
+    assert len(calls) == 2 and calls[0].count("\n\n") == 1 and "\n" not in calls[1]   # one request per section
+    tl = json.loads((pdir / "timeline.json").read_text())
+    lens = [len(u["text"]) * 0.05 for u in script["units"]]
+    for k in range(3):
+        assert tl[k]["end"] - tl[k]["start"] == pytest.approx(lens[k], abs=0.06)
+    assert tl[1]["start"] - tl[0]["end"] == pytest.approx(voice.PAUSE, abs=0.08)
+    assert tl[2]["start"] - tl[1]["end"] == pytest.approx(voice.SECTION_PAUSE, abs=0.08)
     cues = json.loads((pdir / "cues.json").read_text())["cues"]
-    assert cues[1]["start"] == pytest.approx(2.0 + voice.PAUSE + 1.5 + voice.SECTION_PAUSE / 2, abs=0.1)
-    assert info["duration"] == pytest.approx(2.0 + 1.5 + 1.0 + voice.PAUSE + voice.SECTION_PAUSE, abs=0.15)
+    assert tl[1]["end"] < cues[1]["start"] < tl[2]["start"]
+    # every paragraph keeps its last sound: there is speech right up to each paragraph's end, then quiet
+    import subprocess, array
+    raw = subprocess.run(["ffmpeg", "-loglevel", "error", "-i", str(pdir / "narration.mp3"), "-f", "s16le", "-ac", "1",
+                          "-ar", "44100", "pipe:1"], capture_output=True, check=True).stdout
+    pcm = array.array("h"); pcm.frombytes(raw[:len(raw) // 2 * 2])
+    level = lambda a, b: max(abs(x) for x in pcm[int(a * 44100):int(b * 44100)])
+    for seg in tl:
+        assert level(seg["end"] - 0.1, seg["end"] - 0.02) > 2000
+    for seg in tl[:-1]:
+        assert level(seg["end"] + 0.1, seg["end"] + 0.18) < 300
 
 
 def test_uploaded_recording_is_lined_up(tmp_path):

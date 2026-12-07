@@ -116,7 +116,16 @@ def test_country_script_shape():
     check_script(s, ["You", "Brazil"])
     assert s["title"] == "Working with Antonio: You and the Brazil Profile"
     kinds = [f.get("kind") for f in s["frames"]]
-    assert kinds[:3] == ["chart", "chart", "tasks"] and kinds.count("zoom") == 5 and "bridge" in kinds
+    assert kinds[:3] == ["chart", "chart", "tasks"] and kinds.count("tasks") == 6 and kinds.count("zoom") == 30
+    assert "bridge" in kinds and kinds[-1] == "desc"
+    # the list builds up as each task is named; each task zooms in, then circles your ends, then the country's
+    tasks_unit = next(u for u in s["units"] if u["show"] == "03_tasks_0")
+    assert [c["show"] for c in tasks_unit["then"]] == [f"03_tasks_{n}" for n in range(1, 6)]
+    trust = [u for u in s["units"] if u["show"].startswith("04_building_trust")]
+    assert [c["show"] for c in trust[0]["then"]] == ["04_building_trust__s2", "04_building_trust__s3",
+                                                     "04_building_trust", "04_building_trust_you"]
+    assert trust[1]["show"] == "04_building_trust_both"
+    assert s["units"][-1]["show"] == "12_descriptions"
     names = [n for n, _ in script.sections(s["units"])]
     assert names == ["Introduction", "Common tasks for managers", "Building Trust", "Obtaining Input",
                      "Giving Feedback", "Delegating Tasks", "Making Decisions", "Bridging the gaps", "Closing"]
@@ -128,8 +137,8 @@ def test_country_script_shape():
 
 def test_country_prompt_uses_the_docs_and_allows_the_country(monkeypatch):
     from studio.pipeline import country
-    prompt = country.prompt_for(brazil("colleague"))
-    assert "Running Meetings" in prompt and "Delegating Tasks" not in prompt
+    prompt = country.prompt_for(brazil("colleague"))   # every individual video uses the manager tasks for now
+    assert "Delegating Tasks" in prompt and "Running Meetings" not in prompt and "you manage Antonio" in prompt
     assert "Mention Brazil only as the country profile" in prompt
     assert "Never mention a country" not in prompt
     assert "country profile is an average" in prompt and "How do I derive my identity?" in prompt
@@ -142,4 +151,15 @@ def test_module_chapters_follow_the_spoken_timeline():
              {"text": "c", "section": "Closing", "pause": False}]
     timeline = [{"start": 0, "end": 4.0}, {"start": 5.0, "end": 9.5}, {"start": 11.0, "end": 14.0}]
     data = module.chapters({"units": units}, timeline)
-    assert data == {"sections": [[0, "Introduction"], [4.6, "Risk"], [10.6, "Closing"]], "pauses": [9.65]}
+    assert data == {"sections": [[0, "Introduction"], [4.6, "Risk"], [10.6, "Closing"]], "pauses": [10.25]}
+
+
+def test_timed_changes_land_when_the_words_are_spoken():
+    from studio.pipeline import voice
+    u = {"text": "First Building Trust, then Obtaining Input.", "then": [{"show": "a", "at": "building trust"},
+                                                                          {"show": "b", "at": "Obtaining Input"},
+                                                                          {"show": "c", "after": 3.0}]}
+    chars = list(u["text"])
+    align = {"characters": chars, "character_start_times_seconds": [i * 0.1 for i in range(len(chars))]}
+    cues = voice._then_cues(u, 10.0, 5.0, align, 9.5, main_at=9.5)
+    assert cues == [{"image": "a", "start": 10.6}, {"image": "b", "start": 12.7}, {"image": "c", "start": 12.82}]

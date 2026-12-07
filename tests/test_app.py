@@ -114,7 +114,7 @@ def test_missing_keys_are_explained_and_block_new_videos(client, monkeypatch):
     monkeypatch.setattr(config, "ELEVENLABS_API_KEY", "")
     page = client.get("/").get_data(as_text=True)
     assert "ELEVENLABS_API_KEY" in page and "make videos yet" in page
-    assert "How to add your keys" in client.get("/settings").get_data(as_text=True)
+    assert "add the key" in page and "Ctrl+C" in page
     r = client.post("/projects", data={"screenshot": (io.BytesIO(TED.read_bytes()), "t.png"), "kind": "leader"},
                     content_type="multipart/form-data")
     assert r.status_code == 302 and not db.q("SELECT 1 FROM projects")
@@ -122,8 +122,14 @@ def test_missing_keys_are_explained_and_block_new_videos(client, monkeypatch):
 
 
 def test_no_demo_mode_anywhere(client):
-    for url in ("/", "/country", "/settings"):
+    for url in ("/", "/country"):
         assert "demo" not in client.get(url).get_data(as_text=True).lower()
+
+
+def test_tabs_are_team_and_individual_and_there_is_no_settings_page(client):
+    page = client.get("/").get_data(as_text=True)
+    assert ">Team</a>" in page and ">Individual</a>" in page and "Settings" not in page
+    assert client.get("/settings").status_code == 404
 
 
 def make_country(client, **extra):

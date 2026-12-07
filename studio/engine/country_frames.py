@@ -3,8 +3,9 @@
 Frame kinds (from script.json):
   chart   the two profiles (You and the country), with some rows highlighted
   tasks   a numbered list of tasks
-  zoom    the dimension descriptions, faded, with the chosen rows lifted out and enlarged, and the viewer's end and
-          the country's end circled
+  zoom    the dimension descriptions, faded, with the chosen rows lifted out and enlarged ("step" 0-1 animates the
+          lift), and none, the viewer's, or both ends circled ("circles")
+  desc    the whole descriptions page
   bridge  "Bridging the gaps": one card of short tips per task
 """
 import importlib.util
@@ -100,7 +101,8 @@ def chart_frame(you, country_vals, country, rows=()):
 
 # ------------------------------------------------------------------ tasks list
 
-def tasks_frame(title, items):
+def tasks_frame(title, items, shown=None):
+    """The task list; shown = how many items are visible so far (all when None), so the list builds up."""
     im, d = _canvas()
     f_title, f_item, f_num = font("bold", 46), font("semi", 40), font("bold", 26)
     top = 540 - (110 + 78 * len(items)) // 2
@@ -109,6 +111,8 @@ def tasks_frame(title, items):
     width = max(d.textlength(t, font=f_item) for t in items) / SS + 70
     left = 960 - width / 2
     for k, t in enumerate(items):
+        if shown is not None and k >= shown:
+            break
         y = top + 140 + 78 * k
         d.ellipse(S(left, y - 22, left + 44, y + 22), fill=ACCENT)
         _text(d, (left + 22, y), str(k + 1), f_num, (255, 255, 255), "mm")
@@ -119,45 +123,55 @@ def tasks_frame(title, items):
 # ------------------------------------------------------------------ zoomed descriptions
 
 def _side(v):
-    return None if v == 50 else (0 if v < 50 else 1)
+    """Which end to circle: none when the placement sits in the middle band (40-60)."""
+    return None if 40 <= v <= 60 else (0 if v < 40 else 1)
 
 
-def zoom_frame(desc_path, rows, you, country_vals):
+def zoom_frame(desc_path, rows, you, country_vals, step=1.0, circles="both"):
+    """The descriptions page, faded, with the chosen rows lifted out. step 0 = rows still in place on the page,
+    1 = lifted, enlarged and centred (in between for the zoom-in). circles: none, you (the viewer's ends) or both."""
     src = Image.open(desc_path).convert("RGB")
     kx, ky = src.width / DESC_SIZE[0], src.height / DESC_SIZE[1]
-    scale_bg = H / src.height
-    bg = src.resize((round(src.width * scale_bg), H), Image.LANCZOS)
+    k_bg = H / src.height
+    bg = src.resize((round(src.width * k_bg), H), Image.LANCZOS)
     bg = Image.blend(bg, Image.new("RGB", bg.size, (255, 255, 255)), 0.72)
+    ox = (W - bg.width) // 2
     im = Image.new("RGB", (W, H), (255, 255, 255))
-    im.paste(bg, ((W - bg.width) // 2, 0))
+    im.paste(bg, (ox, 0))
     rows = sorted(rows)[:5] or [0]
-    crops = []
-    for r in rows:
-        x0, y0, x1, y1 = DESC_CARDS[r]
-        crops.append(src.crop((round(x0 * kx), round(y0 * ky), round(x1 * kx), round(y1 * ky))))
+    boxes = [(DESC_CARDS[r][0] * kx, DESC_CARDS[r][1] * ky, DESC_CARDS[r][2] * kx, DESC_CARDS[r][3] * ky) for r in rows]
+    crops = [src.crop(tuple(round(v) for v in b)) for b in boxes]
     gap = 26
     natural_w = crops[0].width
-    s = min(1.12 * 1602 / natural_w, (W - 80) / natural_w,
-            (H - 60 - gap * (len(crops) - 1)) / sum(c.height for c in crops))
-    sizes = [(round(c.width * s), round(c.height * s)) for c in crops]
-    y = (H - sum(h for _, h in sizes) - gap * (len(crops) - 1)) // 2
-    for r, c, (w, h) in zip(rows, crops, sizes):
-        x = (W - w) // 2
+    s_end = min(1.12 * 1602 / natural_w, (W - 80) / natural_w,
+                (H - 60 - gap * (len(crops) - 1)) / sum(c.height for c in crops))
+    y_end = (H - sum(round(c.height * s_end) for c in crops) - gap * (len(crops) - 1)) / 2
+    e = step * step * (3 - 2 * step)                      # ease in and out
+    s = k_bg + (s_end - k_bg) * e
+    for r, b, c in zip(rows, boxes, crops):
+        w_end, h_end = c.width * s_end, c.height * s_end
+        x0, y0 = ox + b[0] * k_bg, b[1] * k_bg                 # where the row sits on the page
+        x1, y1 = (W - w_end) / 2, y_end                         # where it ends up
+        x, y = x0 + (x1 - x0) * e, y0 + (y1 - y0) * e
+        w, h = round(c.width * s), round(c.height * s)
+        x, y = round(x), round(y)
         shadow = Image.new("L", (w + 60, h + 60), 0)
-        ImageDraw.Draw(shadow).rounded_rectangle((30, 34, w + 30, h + 34), radius=14, fill=90)
+        ImageDraw.Draw(shadow).rounded_rectangle((30, 34, w + 30, h + 34), radius=14, fill=round(90 * max(e, 0.35)))
         shadow = shadow.filter(ImageFilter.GaussianBlur(14))
         im.paste((60, 50, 40), (x - 30, y - 30), shadow)
         im.paste(c.resize((w, h), Image.LANCZOS), (x, y))
-        # circle the viewer's end and the country's end
         d = ImageDraw.Draw(im)
-        cx0 = DESC_CARDS[r][0] * kx
-        cy0 = DESC_CARDS[r][1] * ky
-        for side in {_side(you[r]), _side(country_vals[r])} - {None}:
+        sides = set()
+        if circles in ("you", "both"):
+            sides.add(_side(you[r]))
+        if circles == "both":
+            sides.add(_side(country_vals[r]))
+        for side in sides - {None}:
             lx0, ly0, lx1, ly1 = DESC_LABELS[r][side]
-            bx0 = x + (lx0 * kx - cx0) * s - 14; bx1 = x + (lx1 * kx - cx0) * s + 14
-            by0 = y + (ly0 * ky - cy0) * s - 10; by1 = y + (ly1 * ky - cy0) * s + 10
+            bx0 = x + (lx0 * kx - b[0]) * s - 14; bx1 = x + (lx1 * kx - b[0]) * s + 14
+            by0 = y + (ly0 * ky - b[1]) * s - 10; by1 = y + (ly1 * ky - b[1]) * s + 10
             d.ellipse((bx0, by0, bx1, by1), outline=ACCENT, width=4)
-        y += h + gap
+        y_end += h_end + gap
     return im
 
 
@@ -227,18 +241,24 @@ def draw_all(values, script, out_dir, desc_path):
     for f in script["frames"]:
         kind = f.get("kind", "chart")
         if kind == "tasks":
-            im = tasks_frame(f.get("title", "Common tasks"), f.get("items", []))
+            im = tasks_frame(f.get("title", "Common tasks"), f.get("items", []), f.get("shown"))
         elif kind == "zoom":
-            im = zoom_frame(desc_path, f["rows"], you, them)
+            im = zoom_frame(desc_path, f["rows"], you, them, f.get("step", 1.0), f.get("circles", "both"))
+        elif kind == "desc":
+            im = _desc_full(desc_path)
         elif kind == "bridge":
             im = bridge_frame(f.get("cards", []))
         else:
             im = chart_frame(you, them, country, f["rows"])
         im.save(out / f"{f['id']}.png")
+    _desc_full(desc_path).save(out / "descriptions.png")
+    return out
+
+
+def _desc_full(desc_path):
     src = Image.open(desc_path).convert("RGB")
     end = Image.new("RGB", (W, H), (255, 255, 255))
     k = min(W / src.width, H / src.height)
     sm = src.resize((round(src.width * k), round(src.height * k)), Image.LANCZOS)
     end.paste(sm, ((W - sm.width) // 2, (H - sm.height) // 2))
-    end.save(out / "descriptions.png")
-    return out
+    return end

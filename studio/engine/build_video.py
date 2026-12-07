@@ -25,7 +25,16 @@ else:
 durs = [(cues[i + 1][1] if i + 1 < len(cues) else T) - cues[i][1] for i in range(len(cues))]
 xf = [0.35 if n.startswith("sample_") and n != "sample_0" or (i > 0 and cues[i - 1][0].startswith("sample_") and cues[i - 1][0] != "sample_0" and n == "sample_0") else 0.5
       for i, (n, _) in enumerate(cues)]
+# country comparison videos: the zoom-in is a run of quick steps, circles and list items fade in
+for i, (n, _) in enumerate(cues):
+    prev = cues[i - 1][0] if i else ""
+    if n.endswith("__s1"): xf[i] = 0.4
+    elif "__s" in n or "__s" in prev: xf[i] = 0.12
+    elif n.endswith(("_you", "_both")): xf[i] = 0.3
+    elif n.startswith("03_tasks_") and prev.startswith("03_tasks_"): xf[i] = 0.25
 if a.end_image: xf[-1] = 0.8
+for i in range(1, len(cues)):   # a fade can't be longer than the pictures either side of it
+    xf[i] = max(0.04, min(xf[i], 0.9 * durs[i - 1], 0.9 * durs[i]))
 inp = []
 for (n, _), d in zip(cues, durs):
     inp += ["-loop", "1", "-framerate", "25", "-t", f"{d + 0.8:.3f}", "-i", f"{a.frames}/{n}.png"]

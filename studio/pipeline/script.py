@@ -146,6 +146,10 @@ def normalise(s: dict, names) -> dict:
     kept = [u for u in s["units"] if u["text"].strip()]
     units = [{"text": u["text"].strip(), "show": u.get("show") if u.get("show") in ids else "",
               "section": (u.get("section") or "").strip()[:60], "pause": bool(u.get("pause"))} for u in kept]
+    for u, src in zip(units, kept):   # timed picture changes inside a paragraph (country videos)
+        then = [c for c in src.get("then") or [] if c.get("show") in ids]
+        if then:
+            u["then"] = then
     if units:
         units[0]["show"] = units[0]["show"] or "01_full"
         units[0]["section"] = units[0]["section"] or "Introduction"

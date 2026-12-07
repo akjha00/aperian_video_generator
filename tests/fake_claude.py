@@ -78,7 +78,7 @@ def _script_answer(prompt):
 
 
 def _country_script(prompt):
-    tasks = re.search(r"in this order: (.+?)\.\n", prompt).group(1).split(", ")
+    tasks = re.search(r"using these exact words: (.+?)\. Each one", prompt).group(1).split(", ")
     person = re.search(r"because you (?:manage|work alongside) (\w+)", prompt).group(1)
     return CountryScript(
         intro=[f"Let's take a few minutes to look at how your profile compares with this profile, and what that "

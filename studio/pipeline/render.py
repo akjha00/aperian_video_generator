@@ -18,8 +18,7 @@ def run(args, what):
 
 
 def end_screen():
-    desc = config.DATA_DIR / "assets" / "descriptions.png"   # uploaded under Settings
-    return desc if desc.exists() else knowledge.END_SCREEN    # the GlobeSmart dimension descriptions
+    return knowledge.END_SCREEN    # the GlobeSmart dimension descriptions
 
 
 def frames(pdir, team, script, kind="leader"):

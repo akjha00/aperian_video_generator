@@ -54,7 +54,6 @@
     <div><label>Country</label><input type="text" name="country" value="{{ values.country }}"></div>
     <div><label>Their first name</label><input type="text" name="person" value="{{ values.person }}"></div>
     <div><label>Refer to them as</label><select name="pronoun">{% for k, l in [('he','he / him'),('she','she / her'),('they','they / them')] %}<option value="{{ k }}" {{ 'selected' if values.pronoun == k }}>{{ l }}</option>{% endfor %}</select></div>
-    <div><label>You…</label><select name="relation"><option value="manage" {{ 'selected' if values.relation == 'manage' }}>manage them</option><option value="colleague" {{ 'selected' if values.relation == 'colleague' }}>work with them as a colleague</option></select></div>
   </div>
 </div>
 <p class="row"><button class="btn" name="action" value="save">Save</button>

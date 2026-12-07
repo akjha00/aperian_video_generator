@@ -56,7 +56,8 @@ def require_keys(voice=True):
     if missing:
         raise MissingKey("The app can't make videos yet because " + " and ".join(missing) +
                          (" is" if len(missing) == 1 else " are") + " missing from the .env file. "
-                         "Add the key, then stop the app (Ctrl+C) and start it again. Settings shows how.")
+                         "Open the .env file in the team-video-studio folder, add the key, then stop the app (Ctrl+C) "
+                         "and start it again.")
 
 DIMS = [("Independent", "Interdependent"), ("Egalitarianism", "Status"), ("Risk", "Certainty"),
         ("Direct", "Indirect"), ("Task", "Relationship")]
