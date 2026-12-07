@@ -5,12 +5,12 @@
   <h2>Services</h2>
   <table>
     <tr><td>Reading screenshots and writing scripts (Anthropic, model {{ model }})</td>
-        <td>{% if mock_claude %}<span class="pill busy">Demo mode</span>{% else %}<span class="pill done">Connected</span>{% endif %}</td></tr>
+        <td>{% if 'ANTHROPIC_API_KEY' in missing_keys %}<span class="pill" style="background:#FDECEA;color:#A33">Key missing</span>{% else %}<span class="pill done">Key added</span>{% endif %}</td></tr>
     <tr><td>Narration (ElevenLabs, voice {{ voice_id }})</td>
-        <td>{% if mock_voice %}<span class="pill busy">Demo mode</span>{% else %}<span class="pill done">Connected</span>{% endif %}</td></tr>
+        <td>{% if 'ELEVENLABS_API_KEY' in missing_keys %}<span class="pill" style="background:#FDECEA;color:#A33">Key missing</span>{% else %}<span class="pill done">Key added</span>{% endif %}</td></tr>
   </table>
-  {% if mock_claude or mock_voice %}
-  <h3 style="font-size:16px;margin:18px 0 6px">How to leave demo mode</h3>
+  {% if missing_keys %}
+  <h3 style="font-size:16px;margin:18px 0 6px">How to add your keys</h3>
   <ol>
     <li>Get an Anthropic API key at console.anthropic.com (Settings, API keys), and an ElevenLabs API key at
       elevenlabs.io (your profile, API keys).</li>
@@ -20,7 +20,7 @@
       <code>ANTHROPIC_API_KEY=sk-ant-…</code><br><code>ELEVENLABS_API_KEY=…</code></li>
     <li>Save the file, stop the app in Terminal with Ctrl+C, and start it again with <code>python run.py</code>.</li>
   </ol>
-  <p class="muted small">Both rows above will then say Connected. Keep the keys private: don't share the .env file or paste the keys anywhere else.</p>
+  <p class="muted small">Both rows above will then say "Key added". Keep the keys private: don't share the .env file or paste the keys anywhere else.</p>
   {% endif %}
 </div>
 <div class="card">

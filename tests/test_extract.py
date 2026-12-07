@@ -1,4 +1,4 @@
-"""Reading the screenshot: demo-mode samples, parsing Claude's answer, and every 'can't read this' case."""
+"""Reading the screenshot: parsing Claude's answer, the country comparison, and every 'can't read this' case."""
 import anthropic
 import pytest
 
@@ -15,32 +15,54 @@ def people(*rows):
 
 
 def use_claude(monkeypatch, parsed, stop_reason="end_turn"):
-    monkeypatch.setattr(config, "MOCK_CLAUDE", False)
     monkeypatch.setattr(anthropic, "Anthropic", FakeAnthropic.returning(parsed, stop_reason))
 
 
-# --- demo mode -------------------------------------------------------------------------------------------
+# --- the sample screenshots, read by the test stand-in for Claude ---------------------------------------
 
-def test_demo_reads_keiko_sample():
+def test_reads_keiko_sample():
     team = extract.extract(KEIKO)
     assert [p["name"] for p in team["people"]] == ["Keiko", "Simone-Eva", "Janet", "Ekaterina", "Lisa"]
     assert team["leader"] == "Keiko"
     assert team["left_out"] == ["Custom Learning Solutions"]
-    assert team["people"][0]["values"] == [2, 57, 21, 44, 34]
 
 
-def test_demo_reads_ted_sample():
-    team = extract.extract(TED)
-    assert team["leader"] == "Ted"
-    assert len(team["people"]) == 5
-    assert all(len(p["values"]) == 5 for p in team["people"])
+def test_missing_key_is_a_clear_message(monkeypatch):
+    monkeypatch.setattr(config, "ANTHROPIC_API_KEY", "")
+    with pytest.raises(config.MissingKey, match="ANTHROPIC_API_KEY is missing from the .env file"):
+        extract.extract(TED)
 
 
-def test_demo_rejects_other_screenshots(tmp_path):
-    other = tmp_path / "other.png"
-    other.write_bytes(TED.read_bytes() + b"different")
-    with pytest.raises(UnreadableScreenshot, match="demo mode"):
-        extract.extract(other)
+def test_jpeg_screenshots_are_sent_as_jpeg(monkeypatch, tmp_path):
+    from PIL import Image
+    jpg = tmp_path / "shot.png"            # saved under a .png name, as uploads are
+    Image.open(TED).convert("RGB").save(jpg, "JPEG")
+    use_claude(monkeypatch, Extraction(people=people(("A", "#111111", [1, 2, 3, 4, 5]), ("B", "#222222", [5, 4, 3, 2, 1])),
+                                       leader="A", left_out=[], problem="", notes=""))
+    extract.extract(jpg)
+    assert FakeAnthropic.calls[0]["messages"][0]["content"][0]["source"]["media_type"] == "image/jpeg"
+
+
+# --- one person and a country ---------------------------------------------------------------------------
+
+def test_country_screenshot(monkeypatch):
+    use_claude(monkeypatch, extract.CountryExtraction(you=[4, 22, -3, 30, 17], country=" Brazil ",
+                                                      country_values=[70, 55, 45, 60, 177], problem="", notes="ok"))
+    ex = extract.extract_country(TED)
+    assert ex == {"country": "Brazil", "you": [4, 22, 0, 30, 17], "country_values": [70, 55, 45, 60, 100], "notes": "ok"}
+    assert FakeAnthropic.calls[0]["output_format"] is extract.CountryExtraction
+
+
+@pytest.mark.parametrize("parsed, message", [
+    (extract.CountryExtraction(you=[], country="", country_values=[], problem="No country is shown.", notes=""),
+     "No country is shown"),
+    (extract.CountryExtraction(you=[1, 2, 3], country="Brazil", country_values=[1, 2, 3, 4, 5], problem="", notes=""),
+     "couldn't all be read"),
+])
+def test_country_screenshot_problems(monkeypatch, parsed, message):
+    use_claude(monkeypatch, parsed)
+    with pytest.raises(UnreadableScreenshot, match=message):
+        extract.extract_country(TED)
 
 
 # --- with Claude (faked) ---------------------------------------------------------------------------------

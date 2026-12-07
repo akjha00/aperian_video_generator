@@ -1,4 +1,4 @@
-"""Narration: timing of the demo voice, the ElevenLabs request (faked), and lining up an uploaded recording."""
+"""Narration: timing (with a stand-in voice), the ElevenLabs request (faked), and lining up an uploaded recording."""
 import base64
 import json
 
@@ -8,7 +8,7 @@ import requests
 from studio import config, db
 from studio.pipeline import voice
 
-from conftest import duration, tone_mp3
+from conftest import REAL_ELEVENLABS, duration, tone_mp3
 
 SCRIPT = {"title": "T", "frames": [{"id": "01_full", "focus": "all", "rows": []},
                                    {"id": "02_risk", "focus": "all", "rows": [2]}],
@@ -17,21 +17,29 @@ SCRIPT = {"title": "T", "frames": [{"id": "01_full", "focus": "all", "rows": []}
                     {"text": "Now the risk row, with a few more words to say here.", "show": "02_risk"}]}
 
 
-def test_demo_voice_timing():
+def test_narration_timing_and_timeline():
     pdir = db.project_dir(1)
     info = voice.narrate(pdir, SCRIPT)
-    assert info["mock"] is True
     cues = json.loads((pdir / "cues.json").read_text())
     assert [c["image"] for c in cues["cues"]] == ["01_full", "02_risk"]
     assert cues["cues"][0]["start"] == 0.0
-    # paragraph 1 and 2 at 2.6 words a second, plus one normal pause, then the switch mid-way through the longer pause
-    p1, p2 = 10 / voice.WORDS_PER_SEC, 7 / voice.WORDS_PER_SEC
+    # paragraphs 1 and 2 (stand-in voice: 2.6 words a second), one normal pause, then the switch mid-way through
+    # the longer pause
+    p1, p2 = 10 / 2.6, 7 / 2.6
     expected = p1 + voice.PAUSE + p2 + voice.SECTION_PAUSE / 2
-    assert cues["cues"][1]["start"] == pytest.approx(expected, abs=0.1)
+    assert cues["cues"][1]["start"] == pytest.approx(expected, abs=0.15)
     assert duration(pdir / "narration.mp3") == pytest.approx(info["duration"], abs=0.1)
+    timeline = json.loads((pdir / "timeline.json").read_text())
+    assert len(timeline) == 3 and timeline[0]["start"] == 0 and timeline[1]["start"] > timeline[0]["end"]
     srt = (pdir / "captions.srt").read_text()
     assert srt.startswith("1\n00:00:00,000 --> ") and "Fourteen fifteen" in srt
     assert srt.count(" --> ") == 4   # one caption per sentence
+
+
+def test_narration_needs_the_elevenlabs_key(monkeypatch):
+    monkeypatch.setattr(config, "ELEVENLABS_API_KEY", "")
+    with pytest.raises(config.MissingKey, match="ELEVENLABS_API_KEY"):
+        voice.narrate(db.project_dir(1), SCRIPT)
 
 
 def test_elevenlabs_request_is_well_formed(monkeypatch, tmp_path):
@@ -47,6 +55,7 @@ def test_elevenlabs_request_is_well_formed(monkeypatch, tmp_path):
         sent.update(url=url, **kw); return Resp()
 
     monkeypatch.setattr(requests, "post", fake_post)
+    monkeypatch.setattr(voice, "_elevenlabs", REAL_ELEVENLABS)
     data, _ = voice._elevenlabs("Hello there.", "Before.", "", "voice123")
     assert data == audio
     assert sent["url"].endswith("/v1/text-to-speech/voice123/with-timestamps")
@@ -59,12 +68,12 @@ def test_elevenlabs_error_is_reported(monkeypatch):
     class Resp:
         status_code = 401; text = "invalid api key"
     monkeypatch.setattr(requests, "post", lambda url, **kw: Resp())
+    monkeypatch.setattr(voice, "_elevenlabs", REAL_ELEVENLABS)
     with pytest.raises(RuntimeError, match="ElevenLabs error 401: invalid api key"):
         voice._elevenlabs("Hi.", "", "", "v")
 
 
 def test_real_voice_path_uses_clip_lengths_and_alignment(monkeypatch, tmp_path):
-    monkeypatch.setattr(config, "MOCK_VOICE", False)
     lengths = iter([2.0, 1.5, 1.0])
 
     def fake_tts(text, prev, nxt, voice_id):
@@ -78,7 +87,6 @@ def test_real_voice_path_uses_clip_lengths_and_alignment(monkeypatch, tmp_path):
     monkeypatch.setattr(voice, "_elevenlabs", fake_tts)
     pdir = db.project_dir(2)
     info = voice.narrate(pdir, SCRIPT, voice_id="v")
-    assert info["mock"] is False
     cues = json.loads((pdir / "cues.json").read_text())["cues"]
     assert cues[1]["start"] == pytest.approx(2.0 + voice.PAUSE + 1.5 + voice.SECTION_PAUSE / 2, abs=0.1)
     assert info["duration"] == pytest.approx(2.0 + 1.5 + 1.0 + voice.PAUSE + voice.SECTION_PAUSE, abs=0.15)

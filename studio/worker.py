@@ -1,7 +1,7 @@
 """Background worker: one thread that takes queued jobs from the database and runs them in order.
 Jobs survive a restart (anything left 'running' is re-queued at start-up).
 
-'make'   = the whole thing from the screenshot: read it, write the script, voice it, render the video.
+'make'   = the whole thing from the screenshot (or typed values): read it, write the script, voice it, render.
 'render' = voice and render again from the saved (possibly edited) values and script.
 """
 import json
@@ -9,8 +9,8 @@ import threading
 import time
 import traceback
 
-from . import db
-from .pipeline import extract, render, script, voice
+from . import config, db
+from .pipeline import country, extract, module, render, script, voice
 
 _wake = threading.Event()
 
@@ -29,6 +29,7 @@ def _msg(jid, text):
 def _render(pid, jid, pdir, proj, params):
     team = db.read_json(pid, "values.json")
     s = db.read_json(pid, "script.json")
+    config.require_keys(voice=not params.get("uploaded_audio"))
     if params.get("uploaded_audio"):
         _msg(jid, "Lining up your recording with the script")
         info = voice.align_uploaded(pdir, s, pdir / "narration.mp3")
@@ -36,16 +37,17 @@ def _render(pid, jid, pdir, proj, params):
     else:
         info = voice.narrate(pdir, s, params.get("voice_id"), progress=lambda m: _msg(jid, m))
     _msg(jid, "Drawing the chart")
-    render.frames(pdir, team, s)
+    render.frames(pdir, team, s, proj["kind"])
     _msg(jid, "Putting the video together")
     version = (db.q("SELECT MAX(version) v FROM videos WHERE project_id=?", (pid,), one=True)["v"] or 0) + 1
     safe = "".join(ch for ch in (s.get("title") or proj["name"]) if ch.isalnum() or ch in " -_").strip()
     fname = f"{safe} v{version}.mp4"
     (pdir / "videos").mkdir(exist_ok=True)
-    dur = render.build(pdir, pdir / "videos" / fname, s.get("title"),
-                       captions=params.get("captions", info["mock"]), hold=params.get("hold", 1.5))
+    out = pdir / "videos" / fname
+    dur = render.build(pdir, out, s.get("title"), captions=params.get("captions", False), hold=params.get("hold", 1.5))
+    module.write(out, s, json.loads((pdir / "timeline.json").read_text()))
     db.q("INSERT INTO videos (project_id, version, filename, duration, mock_voice, created) VALUES (?,?,?,?,?,?)",
-         (pid, version, fname, dur, int(info["mock"]), time.time()))
+         (pid, version, fname, dur, 0, time.time()))
 
 
 def run_job(job):
@@ -55,7 +57,23 @@ def run_job(job):
     proj = db.q("SELECT * FROM projects WHERE id=?", (pid,), one=True)
     db.set_status(pid, "working")
 
-    if kind == "make":
+    if kind == "make" and proj["kind"] == "country":
+        config.require_keys()
+        v = db.read_json(pid, "values.json")
+        if not v:   # values come from the screenshot
+            _msg(jid, "Reading the screenshot")
+            ex = extract.extract_country(pdir / "screenshot.png")
+            info = db.read_json(pid, "person.json", {})
+            v = country.make_values(ex["you"], ex["country"], ex["country_values"], info.get("person", ""),
+                                    info.get("pronoun", "they"), info.get("relation", "manage"), ex["notes"])
+            db.write_json(pid, "values.json", v)
+        db.q("UPDATE projects SET name=?, leader=? WHERE id=?", (country.title_for(v), v["person"], pid))
+        _msg(jid, "Writing the script")
+        db.write_json(pid, "script.json", country.write_script(v))
+        _render(pid, jid, pdir, proj, params)
+
+    elif kind == "make":
+        config.require_keys()
         _msg(jid, "Reading the screenshot")
         team = extract.extract(pdir / "screenshot.png")
         db.write_json(pid, "values.json", team)
@@ -74,7 +92,11 @@ def run_job(job):
     elif kind == "rescript":  # edited values: write a new script, then render
         team = db.read_json(pid, "values.json")
         _msg(jid, "Writing the script")
-        db.write_json(pid, "script.json", script.write_script(team, proj["kind"], proj["leader"]))
+        if proj["kind"] == "country":
+            db.q("UPDATE projects SET name=?, leader=? WHERE id=?", (country.title_for(team), team["person"], pid))
+            db.write_json(pid, "script.json", country.write_script(team))
+        else:
+            db.write_json(pid, "script.json", script.write_script(team, proj["kind"], proj["leader"]))
         _render(pid, jid, pdir, proj, params)
 
     elif kind == "render":
@@ -93,9 +115,10 @@ def run_next():
         run_job(job)
         db.q("UPDATE jobs SET status='done', message=NULL, finished=? WHERE id=?", (time.time(), job["id"]))
     except Exception as e:  # keep the worker alive; show the error on the project page
-        if not isinstance(e, extract.UnreadableScreenshot):
+        plain = isinstance(e, (extract.UnreadableScreenshot, config.MissingKey))
+        if not plain:
             traceback.print_exc()
-        msg = str(e) if isinstance(e, extract.UnreadableScreenshot) else f"Something went wrong: {str(e)[:600]}"
+        msg = str(e) if plain else f"Something went wrong: {str(e)[:600]}"
         db.q("UPDATE jobs SET status='failed', message=?, finished=? WHERE id=?", (msg, time.time(), job["id"]))
         has_video = db.q("SELECT 1 FROM videos WHERE project_id=?", (job["project_id"],), one=True)
         db.set_status(job["project_id"], "done" if has_video else "failed", error=msg)

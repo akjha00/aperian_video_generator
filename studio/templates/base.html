@@ -11,7 +11,8 @@
   header.top { display:flex; align-items:center; gap:16px; padding:14px 24px; border-bottom:1px solid var(--line); background:var(--card); }
   header.top a.brand { font-weight:700; color:var(--ink); text-decoration:none; font-size:17px; }
   header.top nav { margin-left:auto; display:flex; gap:16px; }
-  header.top nav a { color:var(--muted); text-decoration:none; }
+  header.top nav a { color:var(--muted); text-decoration:none; padding:4px 0; }
+  header.top nav a.on { color:var(--ink); font-weight:600; border-bottom:2px solid var(--accent); }
   main { max-width:1100px; margin:0 auto; padding:24px 16px 80px; }
   h1 { font-size:24px; margin:4px 0 16px; } h2 { font-size:18px; margin:0 0 12px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; margin-bottom:18px; }
@@ -43,14 +44,15 @@
 <body>
 <header class="top">
   <a class="brand" href="{{ url_for('index') }}">Team Video Studio</a>
-  <nav><a href="{{ url_for('index') }}">Videos</a><a href="{{ url_for('settings') }}">Settings</a></nav>
+  <nav><a href="{{ url_for('index') }}" class="{{ 'on' if tab == 'team' }}">Team videos</a>
+    <a href="{{ url_for('country_index') }}" class="{{ 'on' if tab == 'country' }}">Country comparison</a>
+    <a href="{{ url_for('settings') }}" class="{{ 'on' if tab == 'settings' }}">Settings</a></nav>
 </header>
 <main>
-  {% if mock_claude or mock_voice %}
-  <div class="banner">Demo mode:
-    {% if mock_claude %}only the two sample screenshots work, and scripts come from a simple template (no Anthropic key){% endif %}{% if mock_claude and mock_voice %}; {% endif %}
-    {% if mock_voice %}narration is silent with captions (no ElevenLabs key){% endif %}.
-    <a href="{{ url_for('settings') }}">How to leave demo mode</a></div>
+  {% if missing_keys %}
+  <div class="error"><strong>The app can't make videos yet.</strong> {{ missing_keys|join(' and ') }}
+    {{ 'is' if missing_keys|length == 1 else 'are' }} missing from the <code>.env</code> file.
+    <a href="{{ url_for('settings') }}">How to add your keys</a></div>
   {% endif %}
   {% with msgs = get_flashed_messages() %}{% for m in msgs %}<div class="flash">{{ m }}</div>{% endfor %}{% endwith %}
   {% block body %}{% endblock %}

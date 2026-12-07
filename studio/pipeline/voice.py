@@ -1,9 +1,8 @@
 """Step 3: narration. Each script unit is voiced separately with ElevenLabs, then the clips are joined with
 pauses, so every frame switch lands exactly between paragraphs (no guessing from silences).
 
-Outputs in the project folder: narration.mp3, cues.json (for build_video.py) and captions.srt.
-Demo mode (no ElevenLabs key): silent clips timed at a normal speaking pace, so the video and its captions
-show the real timing.
+Outputs in the project folder: narration.mp3, cues.json (for build_video.py), captions.srt, and timeline.json
+(when each paragraph starts and ends, for the module player's sections and Continue buttons).
 """
 import base64
 import importlib.util
@@ -25,7 +24,6 @@ def _run(args):
 RATE = 44100
 PAUSE = 0.75          # between paragraphs
 SECTION_PAUSE = 1.1   # before a paragraph that changes the visual
-WORDS_PER_SEC = 2.6   # demo-mode speaking pace (about 155 words a minute)
 
 
 def _dur(path):
@@ -101,28 +99,25 @@ def narrate(pdir, script, voice_id=None, progress=lambda msg: None):
     work = pdir / "voice"; work.mkdir(exist_ok=True)
     for old in work.glob("*"):
         old.unlink()
-    mock = config.MOCK_VOICE
-    parts, t, cues, spans, cur = [], 0.0, [], [], None
+    config.require_keys()
+    parts, t, cues, spans, cur, timeline = [], 0.0, [], [], None, []
     for i, u in enumerate(units):
-        progress(f"Voicing paragraph {i + 1} of {len(units)}" + (" (demo voice)" if mock else ""))
+        progress(f"Voicing paragraph {i + 1} of {len(units)}")
         if i > 0:
             gap = SECTION_PAUSE if u.get("show") and u["show"] != cur else PAUSE
             g = work / f"{i:03d}_gap.wav"; _silence(g, gap); parts.append(g)
             gap_start = t; t += gap
         clip = work / f"{i:03d}.wav"
-        alignment = None
-        if mock:
-            _silence(clip, max(1.2, len(u["text"].split()) / WORDS_PER_SEC))
-        else:
-            audio, alignment = _elevenlabs(u["text"], units[i - 1]["text"] if i else "",
-                                           units[i + 1]["text"] if i + 1 < len(units) else "",
-                                           voice_id or config.ELEVENLABS_VOICE_ID)
-            mp3 = work / f"{i:03d}.mp3"; mp3.write_bytes(audio); _to_wav(mp3, clip)
+        audio, alignment = _elevenlabs(u["text"], units[i - 1]["text"] if i else "",
+                                       units[i + 1]["text"] if i + 1 < len(units) else "",
+                                       voice_id or config.ELEVENLABS_VOICE_ID)
+        mp3 = work / f"{i:03d}.mp3"; mp3.write_bytes(audio); _to_wav(mp3, clip)
         d = _dur(clip); parts.append(clip)
         if u.get("show") and u["show"] != cur:
             cur = u["show"]
             cues.append({"image": cur, "start": 0.0 if not cues else round((gap_start + t) / 2, 2)})
         spans += _caption_spans(u["text"], t, d, alignment)
+        timeline.append({"start": round(t, 2), "end": round(t + d, 2)})
         t += d
     lst = work / "list.txt"
     lst.write_text("".join(f"file '{p.name}'\n" for p in parts))
@@ -132,7 +127,8 @@ def narrate(pdir, script, voice_id=None, progress=lambda msg: None):
     total = _dur(out)
     (pdir / "cues.json").write_text(json.dumps({"audio_duration": total, "speech_end": t, "cues": cues}, indent=1))
     write_srt(pdir / "captions.srt", spans)
-    return {"duration": total, "mock": mock}
+    (pdir / "timeline.json").write_text(json.dumps(timeline))
+    return {"duration": total}
 
 
 def align_uploaded(pdir, script, mp3_path):
@@ -140,8 +136,9 @@ def align_uploaded(pdir, script, mp3_path):
     spec = importlib.util.spec_from_file_location("align_audio", config.ROOT / "studio" / "engine" / "align_audio.py")
     mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
     res, total, tail = mod.align(str(mp3_path), script["units"])
-    cues, cur, spans, report = [], None, [], []
+    cues, cur, spans, report, timeline = [], None, [], [], []
     for u in res:
+        timeline.append({"start": round(u["start"], 2), "end": round(u["end"], 2)})
         if u.get("show") and u["show"] != cur:
             cur = u["show"]; cues.append({"image": cur, "start": round(u["start"] if cues else 0.0, 2)})
         spans += _caption_spans(u["text"], u["start"], u["end"] - u["start"], None)
@@ -149,4 +146,5 @@ def align_uploaded(pdir, script, mp3_path):
                        "check": not 0.65 <= u["ratio"] <= 1.5})
     (pdir / "cues.json").write_text(json.dumps({"audio_duration": total, "speech_end": tail, "cues": cues}, indent=1))
     write_srt(pdir / "captions.srt", spans)
-    return {"duration": total, "mock": False, "report": report}
+    (pdir / "timeline.json").write_text(json.dumps(timeline))
+    return {"duration": total, "report": report}

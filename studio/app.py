@@ -7,6 +7,7 @@ import time
 from flask import Flask, abort, flash, jsonify, redirect, render_template, request, send_file, url_for
 
 from . import config, db, worker
+from .pipeline import module, render
 
 app = Flask(__name__)
 app.secret_key = config.SECRET_KEY
@@ -16,6 +17,15 @@ STEPS = [("done", "Video"), ("values", "Values"), ("script", "Script")]
 BUSY = {"working": "Making the video"}
 
 _tf = None
+_cf = None
+
+
+def country_frames():
+    global _cf
+    if _cf is None:
+        spec = importlib.util.spec_from_file_location("country_frames", config.ROOT / "studio" / "engine" / "country_frames.py")
+        _cf = importlib.util.module_from_spec(spec); spec.loader.exec_module(_cf)
+    return _cf
 
 
 def team_frames():
@@ -35,8 +45,7 @@ def get_project(pid):
 
 @app.context_processor
 def globals_():
-    return {"mock_claude": config.MOCK_CLAUDE, "mock_voice": config.MOCK_VOICE, "DIMS": config.DIMS,
-            "STEPS": STEPS, "BUSY": BUSY}
+    return {"missing_keys": config.missing_keys(), "DIMS": config.DIMS, "STEPS": STEPS, "BUSY": BUSY}
 
 
 @app.template_filter("ago")
@@ -55,17 +64,73 @@ def mmss(s):
 
 # ------------------------------------------------------------------ library
 
-@app.get("/")
-def index():
-    projects = db.q("SELECT * FROM projects ORDER BY updated DESC")
+def _library(country):
+    op = "=" if country else "!="
+    projects = db.q(f"SELECT * FROM projects WHERE kind {op} 'country' ORDER BY updated DESC")
     videos = {}
     for v in db.q("SELECT * FROM videos ORDER BY version DESC"):
         videos.setdefault(v["project_id"], v)
-    return render_template("index.html", projects=projects, videos=videos)
+    return projects, videos
+
+
+@app.get("/")
+def index():
+    projects, videos = _library(False)
+    return render_template("index.html", projects=projects, videos=videos, tab="team")
+
+
+@app.get("/country")
+def country_index():
+    projects, videos = _library(True)
+    return render_template("country.html", projects=projects, videos=videos, tab="country")
+
+
+def _keys_ok(back):
+    if config.missing_keys():
+        flash("Add your keys first: " + " and ".join(config.missing_keys()) + " missing from the .env file. "
+              "Settings shows how.")
+        return False
+    return True
+
+
+@app.post("/country")
+def create_country():
+    if not _keys_ok("country_index"):
+        return redirect(url_for("country_index"))
+    from .pipeline import country
+    f = request.files.get("screenshot")
+    form = request.form
+    person = form.get("person", "").strip()
+    if not person:
+        flash("Add the name of the person you work with."); return redirect(url_for("country_index"))
+    info = {"person": person, "pronoun": form.get("pronoun", "they"), "relation": form.get("relation", "manage")}
+    typed = None
+    if not (f and f.filename):
+        try:
+            you = [max(0, min(100, int(form[f"you{r}"]))) for r in range(5)]
+            them = [max(0, min(100, int(form[f"c{r}"]))) for r in range(5)]
+        except (KeyError, ValueError):
+            flash("Upload a screenshot of your profile next to the country profile, or type all ten placements.")
+            return redirect(url_for("country_index"))
+        if not form.get("country", "").strip():
+            flash("Type the country's name."); return redirect(url_for("country_index"))
+        typed = country.make_values(you, form["country"].strip(), them, person, info["pronoun"], info["relation"])
+    now = time.time()
+    pid = db.q("INSERT INTO projects (name, kind, leader, status, created, updated) VALUES (?,?,?,?,?,?)",
+               (f"Working with {person}", "country", person, "working", now, now))
+    if typed:
+        db.write_json(pid, "values.json", typed)
+    else:
+        f.save(db.project_dir(pid) / "screenshot.png")
+    db.write_json(pid, "person.json", info)
+    worker.enqueue(pid, "make")
+    return redirect(url_for("project", pid=pid))
 
 
 @app.post("/projects")
 def create():
+    if not _keys_ok("index"):
+        return redirect(url_for("index"))
     f = request.files.get("screenshot")
     if not f or not f.filename:
         flash("Choose a screenshot to upload."); return redirect(url_for("index"))
@@ -106,8 +171,10 @@ def project(pid):
     alignment = db.read_json(pid, "alignment.json")
     words = sum(len(u["text"].split()) for u in script["units"]) if script else 0
     view = request.args.get("step") or "done"
+    has_shot = (db.project_dir(pid) / "screenshot.png").exists()
     return render_template("project.html", p=p, values=values, script=script, videos=videos, job=job,
-                           view=view, words=words, alignment=alignment)
+                           view=view, words=words, alignment=alignment, has_shot=has_shot,
+                           tab="country" if p["kind"] == "country" else "team")
 
 
 @app.get("/projects/<int:pid>/status")
@@ -121,7 +188,20 @@ def status(pid):
 @app.get("/projects/<int:pid>/screenshot")
 def screenshot(pid):
     get_project(pid)
-    return send_file(db.project_dir(pid) / "screenshot.png")
+    path = db.project_dir(pid) / "screenshot.png"
+    if not path.exists():
+        abort(404)
+    return send_file(path)
+
+
+@app.get("/projects/<int:pid>/thumb")
+def thumb(pid):
+    get_project(pid)
+    d = db.project_dir(pid)
+    for path in (d / "frames" / "01_full.png", d / "screenshot.png"):
+        if path.exists():
+            return send_file(path, max_age=0)
+    abort(404)
 
 
 def _parse_people(form):
@@ -139,9 +219,32 @@ def _parse_people(form):
     return people
 
 
+def _save_country_values(pid, p):
+    from .pipeline import country
+    form = request.form
+    old = db.read_json(pid, "values.json", {})
+
+    def num(k, default):
+        try: return max(0, min(100, int(float(form.get(k, default)))))
+        except ValueError: return default
+    you = [num(f"you{r}", old["people"][0]["values"][r]) for r in range(5)]
+    them = [num(f"c{r}", old["people"][1]["values"][r]) for r in range(5)]
+    v = country.make_values(you, form.get("country", old.get("country", "")).strip() or old.get("country", ""), them,
+                            form.get("person", old.get("person", "")), form.get("pronoun", old.get("pronoun", "they")),
+                            form.get("relation", old.get("relation", "manage")), old.get("notes", ""))
+    db.write_json(pid, "values.json", v)
+    db.q("UPDATE projects SET name=?, leader=?, updated=? WHERE id=?", (country.title_for(v), v["person"], time.time(), pid))
+    if form.get("action") == "script":
+        db.set_status(pid, "working"); worker.enqueue(pid, "rescript")
+        return redirect(url_for("project", pid=pid))
+    flash("Values saved."); return redirect(url_for("project", pid=pid, step="values"))
+
+
 @app.post("/projects/<int:pid>/values")
 def save_values(pid):
     p = get_project(pid)
+    if p["kind"] == "country":
+        return _save_country_values(pid, p)
     old = db.read_json(pid, "values.json", {})
     people = _parse_people(request.form)
     if not people:
@@ -159,8 +262,14 @@ def save_values(pid):
     flash("Values saved."); return redirect(url_for("project", pid=pid, step="values"))
 
 
-def _parse_script(form, names):
+def _parse_script(form, names, old=None):
     frames, k = [], 0
+    if old and any(f.get("kind") for f in old["frames"]):   # country video: views are fixed, tips are editable
+        frames = [dict(f) for f in old["frames"]]
+        for f in frames:
+            for c, card in enumerate(f.get("cards", [])):
+                if f"card{c}-tips" in form:
+                    card["tips"] = [t.strip() for t in form[f"card{c}-tips"].splitlines() if t.strip()][:4]
     while f"f{k}-id" in form:
         fid = form[f"f{k}-id"].strip()
         if fid and not form.get(f"f{k}-remove"):
@@ -170,7 +279,8 @@ def _parse_script(form, names):
         k += 1
     units, k = [], 0
     while f"u{k}-text" in form:
-        units.append({"text": form[f"u{k}-text"], "show": form.get(f"u{k}-show", "")})
+        units.append({"text": form[f"u{k}-text"], "show": form.get(f"u{k}-show", ""),
+                      "section": form.get(f"u{k}-section", ""), "pause": bool(form.get(f"u{k}-pause"))})
         k += 1
     from .pipeline.script import normalise
     return normalise({"title": form.get("title", "").strip(), "frames": frames, "units": units}, names)
@@ -180,7 +290,7 @@ def _parse_script(form, names):
 def save_script(pid):
     get_project(pid)
     values = db.read_json(pid, "values.json")
-    s = _parse_script(request.form, [x["name"] for x in values["people"]])
+    s = _parse_script(request.form, [x["name"] for x in values["people"]], db.read_json(pid, "script.json"))
     values["show_title"] = bool(request.form.get("show_title"))
     db.write_json(pid, "values.json", values)
     db.write_json(pid, "script.json", s)
@@ -189,6 +299,11 @@ def save_script(pid):
         db.set_status(pid, "working"); worker.enqueue(pid, "rescript")
         return redirect(url_for("project", pid=pid))
     if action == "render":
+        uploading = bool(request.files.get("narration") and request.files["narration"].filename)
+        if config.missing_keys(voice=not uploading):
+            flash("Add your keys first: " + " and ".join(config.missing_keys(voice=not uploading)) +
+                  " missing from the .env file. Settings shows how.")
+            return redirect(url_for("project", pid=pid, step="script"))
         params = {"voice_id": request.form.get("voice_id", "").strip() or None,
                   "captions": bool(request.form.get("captions")),
                   "hold": float(request.form.get("hold") or 1.5)}
@@ -211,11 +326,17 @@ def frame_preview(pid, fid):
     focus = fr["focus"] if fr["focus"] == "all" else [n for n in fr["focus"] if n in names] or "all"
     title = s.get("title") if values.get("show_title", True) else None
     import hashlib, json
-    key = hashlib.sha1(json.dumps([values["people"], focus, fr["rows"], title]).encode()).hexdigest()[:16]
+    key = hashlib.sha1(json.dumps([values["people"], focus, fr, title]).encode()).hexdigest()[:16]
     cache = db.project_dir(pid) / "previews"; cache.mkdir(exist_ok=True)
     path = cache / f"{key}.png"
     if not path.exists():
-        im = team_frames().team_frame({"people": values["people"]}, focus, fr["rows"], title)
+        if fr.get("kind"):
+            tmp = cache / f"tmp_{key}"
+            country_frames().draw_all(values, {"frames": [fr]}, tmp, render.end_screen())
+            im = __import__("PIL.Image", fromlist=["Image"]).open(tmp / f"{fr['id']}.png")
+            shutil.rmtree(tmp, ignore_errors=True)
+        else:
+            im = team_frames().team_frame({"people": values["people"]}, focus, fr["rows"], title)
         im.resize((960, 540)).save(path, "PNG")
     return send_file(path, mimetype="image/png", max_age=0)
 
@@ -231,6 +352,43 @@ def video(pid, vid):
                      conditional=True)
 
 
+def _video_row(pid, vid):
+    get_project(pid)
+    v = db.q("SELECT * FROM videos WHERE id=? AND project_id=?", (vid, pid), one=True)
+    if not v:
+        abort(404)
+    return v, db.project_dir(pid) / "videos" / v["filename"]
+
+
+@app.get("/projects/<int:pid>/videos/<int:vid>/module")
+def module_player(pid, vid):
+    v, path = _video_row(pid, vid)
+    s = db.read_json(pid, "script.json") or {}
+    return render_template("module.html", src=url_for("video", pid=pid, vid=vid),
+                           download=url_for("video", pid=pid, vid=vid, download=1),
+                           poster=url_for("video_poster", pid=pid, vid=vid), title=s.get("title") or v["filename"],
+                           data=module.read(path))
+
+
+@app.get("/projects/<int:pid>/videos/<int:vid>/poster.jpg")
+def video_poster(pid, vid):
+    v, path = _video_row(pid, vid)
+    jpg = path.with_suffix(".poster.jpg")
+    if not jpg.exists():
+        module.poster(path, jpg)
+    return send_file(jpg, mimetype="image/jpeg")
+
+
+@app.get("/projects/<int:pid>/videos/<int:vid>/module.zip")
+def module_zip(pid, vid):
+    v, path = _video_row(pid, vid)
+    s = db.read_json(pid, "script.json") or {}
+    title = s.get("title") or path.stem
+    out = path.with_suffix(".module.zip")
+    module.package(path, title, lambda **kw: render_template("module.html", **kw), out)
+    return send_file(out, as_attachment=True, download_name=f"{path.stem} (module).zip")
+
+
 # ------------------------------------------------------------------ settings
 
 @app.route("/settings", methods=["GET", "POST"])
@@ -243,7 +401,7 @@ def settings():
         if request.form.get("remove"):
             (assets / "descriptions.png").unlink(missing_ok=True); flash("End screen removed.")
         return redirect(url_for("settings"))
-    return render_template("settings.html", has_desc=(assets / "descriptions.png").exists(),
+    return render_template("settings.html", tab="settings", has_desc=(assets / "descriptions.png").exists(),
                            voice_id=config.ELEVENLABS_VOICE_ID, model=config.CLAUDE_MODEL)
 
 

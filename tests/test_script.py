@@ -1,4 +1,5 @@
-"""Writing the script: the built-in template, tidying Claude's answer, and the wording rules."""
+"""Writing the script: tidying Claude's answer, sections and Continue points, the country comparison script,
+and the wording rules (checked on the test stand-in's scripts)."""
 import re
 
 import anthropic
@@ -30,7 +31,7 @@ def check_script(s, names):
 
 
 @pytest.mark.parametrize("shot, leader", [(KEIKO, "Keiko"), (TED, "Ted")])
-def test_leader_template(shot, leader):
+def test_leader_script(shot, leader):
     team = extract.extract(shot)
     names = [p["name"] for p in team["people"]]
     s = script.write_script(team, "leader", leader)
@@ -42,7 +43,7 @@ def test_leader_template(shot, leader):
     assert 250 < words < 900
 
 
-def test_team_template():
+def test_team_script():
     team = extract.extract(TED)
     s = script.write_script(team, "team", None)
     check_script(s, [p["name"] for p in team["people"]])
@@ -63,6 +64,20 @@ def test_normalise_tidies_up():
     assert s["frames"][2]["focus"] == "all"                   # everyone listed = everyone
     assert [u["text"] for u in s["units"]] == ["Hello.", "Next."]   # empty paragraph removed
     assert s["units"][0]["show"] == "01_full" and s["units"][1]["show"] == ""
+    assert s["units"][0]["section"] == "Introduction"
+
+
+def test_continue_buttons_go_after_each_main_section():
+    names = ["Ann"]
+    units = [{"text": t, "show": "", "section": sec} for t, sec in [
+        ("a", "Introduction"), ("b", "What stands out"), ("c", ""), ("d", "Risk"), ("e", ""), ("f", "Direct"),
+        ("g", "Closing"), ("h", "")]]
+    s = script.normalise({"title": "T", "frames": [], "units": units}, names)
+    assert [u["text"] for u in s["units"] if u["pause"]] == ["e", "f"]   # not after the opening two, nor the end
+    # an edited script keeps the person's choices
+    for u in s["units"]:
+        u["pause"] = u["text"] == "b"
+    assert [u["text"] for u in script.normalise(s, names)["units"] if u["pause"]] == ["b"]
 
 
 def test_claude_path_is_shaped_into_a_script(monkeypatch):
@@ -70,10 +85,9 @@ def test_claude_path_is_shaped_into_a_script(monkeypatch):
     parsed = Script(title="Suggestions for a Team Leader - Keiko",
                     frames=[Frame(id="01_full", focus_everyone=True, focus=[], rows=[]),
                             Frame(id="02_keiko", focus_everyone=False, focus=["Keiko"], rows=[2, 4])],
-                    units=[Unit(text="Let's take a few minutes.", show="01_full"),
-                           Unit(text="You sit toward Risk.", show="02_keiko"),
-                           Unit(text="More on that.", show="")])
-    monkeypatch.setattr(config, "MOCK_CLAUDE", False)
+                    units=[Unit(text="Let's take a few minutes.", show="01_full", section="Introduction"),
+                           Unit(text="You sit toward Risk.", show="02_keiko", section="What stands out"),
+                           Unit(text="More on that.", show="", section="")])
     monkeypatch.setattr(anthropic, "Anthropic", FakeAnthropic.returning(parsed))
     s = script.write_script(team, "leader", "Keiko")
     prompt = FakeAnthropic.calls[0]["messages"][0]["content"]
@@ -84,7 +98,48 @@ def test_claude_path_is_shaped_into_a_script(monkeypatch):
 
 def test_claude_refusal(monkeypatch):
     team = extract.extract(TED)
-    monkeypatch.setattr(config, "MOCK_CLAUDE", False)
     monkeypatch.setattr(anthropic, "Anthropic", FakeAnthropic.returning(None, "refusal"))
     with pytest.raises(RuntimeError):
         script.write_script(team, "team", None)
+
+
+# --- country comparison ---------------------------------------------------------------------------------
+
+def brazil(relation="manage"):
+    from studio.pipeline import country
+    return country.make_values([4, 22, 0, 30, 17], "Brazil", [70, 55, 45, 60, 77], "Antonio", "he", relation)
+
+
+def test_country_script_shape():
+    from studio.pipeline import country
+    s = country.write_script(brazil())
+    check_script(s, ["You", "Brazil"])
+    assert s["title"] == "Working with Antonio: You and the Brazil Profile"
+    kinds = [f.get("kind") for f in s["frames"]]
+    assert kinds[:3] == ["chart", "chart", "tasks"] and kinds.count("zoom") == 5 and "bridge" in kinds
+    names = [n for n, _ in script.sections(s["units"])]
+    assert names == ["Introduction", "Common tasks for managers", "Building Trust", "Obtaining Input",
+                     "Giving Feedback", "Delegating Tasks", "Making Decisions", "Bridging the gaps", "Closing"]
+    paused = [n for n, idx in script.sections(s["units"]) if s["units"][idx[-1]]["pause"]]
+    assert paused == names[2:8]           # after each task and after the summary, as in the example module
+    bridge = next(f for f in s["frames"] if f.get("kind") == "bridge")
+    assert [c["title"] for c in bridge["cards"]] == names[2:7] and all(c["tips"] for c in bridge["cards"])
+
+
+def test_country_prompt_uses_the_docs_and_allows_the_country(monkeypatch):
+    from studio.pipeline import country
+    prompt = country.prompt_for(brazil("colleague"))
+    assert "Running Meetings" in prompt and "Delegating Tasks" not in prompt
+    assert "Mention Brazil only as the country profile" in prompt
+    assert "Never mention a country" not in prompt
+    assert "country profile is an average" in prompt and "How do I derive my identity?" in prompt
+    assert "Refer to Antonio as he/him/his" in prompt
+
+
+def test_module_chapters_follow_the_spoken_timeline():
+    from studio.pipeline import module
+    units = [{"text": "a", "section": "Introduction", "pause": False}, {"text": "b", "section": "Risk", "pause": True},
+             {"text": "c", "section": "Closing", "pause": False}]
+    timeline = [{"start": 0, "end": 4.0}, {"start": 5.0, "end": 9.5}, {"start": 11.0, "end": 14.0}]
+    data = module.chapters({"units": units}, timeline)
+    assert data == {"sections": [[0, "Introduction"], [4.6, "Risk"], [10.6, "Closing"]], "pauses": [9.65]}

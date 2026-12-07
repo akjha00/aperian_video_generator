@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }}</title>
+<style>
+  :root { --bar: 64px; --accent: #f4532b; --ink: #1f1d1a; }
+  html, body { margin: 0; height: 100%; background: var(--ink); }
+  body { display: flex; align-items: center; justify-content: center; font-family: Inter, "Segoe UI", Helvetica, Arial, sans-serif; }
+  .player { width: min(100vw, calc((100vh - var(--bar)) * 16 / 9)); }
+  .stage { position: relative; width: 100%; aspect-ratio: 16 / 9; container-type: inline-size; background: #f6f3ee; overflow: hidden; }
+  video { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; display: block; }
+  .btn { position: absolute; border: 0; cursor: pointer; color: #fff; background: var(--accent); font-family: inherit; font-weight: 600;
+         font-size: 1.4cqw; line-height: 1; border-radius: 999px; box-shadow: 0 0.3cqw 0.9cqw rgba(0,0,0,.22);
+         transition: transform .15s ease, background .15s ease, opacity .25s ease; }
+  .btn:hover { background: #e0441e; transform: translateY(-1px); }
+  .btn:focus-visible { outline: 0.25cqw solid var(--ink); outline-offset: 0.25cqw; }
+  #continue { z-index: 2; right: 1.56%; bottom: 2.6%; padding: 1.1cqw 2.2cqw; opacity: 0; pointer-events: none; }
+  #continue.show { opacity: 1; pointer-events: auto; }
+  #start-layer { z-index: 3; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(246,243,238,.55); }
+  #start { position: static; padding: 1.2cqw 3.2cqw; font-size: 1.9cqw; }
+  .hidden { display: none !important; }
+  .bar { height: var(--bar); display: flex; align-items: center; gap: 14px; padding: 0 18px; box-sizing: border-box;
+         background: #2a2724; color: #e9e4dc; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .bar button, .bar a { background: none; border: 0; color: inherit; cursor: pointer; width: 36px; height: 36px; border-radius: 50%;
+                display: grid; place-items: center; text-decoration: none; }
+  .bar button:hover, .bar a:hover { background: rgba(255,255,255,.1); }
+  .bar button:focus-visible, .bar a:focus-visible { outline: 2px solid var(--accent); }
+  .bar svg { width: 18px; height: 18px; fill: currentColor; }
+  .track { position: relative; flex: 1; height: 28px; cursor: pointer; }
+  .rail, .fill { position: absolute; left: 0; top: 12px; height: 4px; border-radius: 2px; }
+  .rail { right: 0; background: rgba(255,255,255,.22); }
+  .fill { width: 0; background: var(--accent); }
+  .knob { position: absolute; top: 7px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #fff; left: 0; }
+  .mark { position: absolute; top: 8px; width: 3px; height: 12px; margin-left: -1px; background: #e9e4dc; border-radius: 1px; }
+  .mark span { position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%); white-space: nowrap; background: #fff; color: var(--ink);
+               font-size: 12px; padding: 4px 8px; border-radius: 6px; opacity: 0; pointer-events: none; transition: opacity .15s; }
+  .mark:hover span { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="player">
+  <div class="stage">
+    <video id="v" src="{{ src }}" {% if poster %}poster="{{ poster }}"{% endif %} playsinline preload="auto"></video>
+    <div id="start-layer"><button id="start" class="btn">Start &#9654;</button></div>
+    <button id="continue" class="btn" aria-label="Continue">Continue &rarr;</button>
+  </div>
+  <div class="bar">
+    <button id="back" aria-label="Back to previous section" title="Previous section"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zM9.5 12 18 6v12z"/></svg></button>
+    <button id="pp" aria-label="Play or pause" title="Play / pause"><svg id="pp-icon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+    <button id="fwd" aria-label="Next section" title="Next section"><svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM6 18V6l8.5 6z"/></svg></button>
+    <span id="cur">0:00</span>
+    <div class="track" id="track"><div class="rail"></div><div class="fill" id="fill"></div><div class="knob" id="knob"></div></div>
+    <span id="dur">0:00</span>
+    <a id="dl" href="{{ download or src }}" download title="Download the full video" aria-label="Download the full video"><svg viewBox="0 0 24 24"><path d="M11 4h2v9l3.5-3.5 1.4 1.4L12 16.8 6.1 10.9l1.4-1.4L11 13zM5 18h14v2H5z"/></svg></a>
+  </div>
+</div>
+<script>
+  const PAUSES = {{ data.pauses|tojson }};
+  const SECTIONS = {{ data.sections|tojson }};
+  const v = document.getElementById('v'), cont = document.getElementById('continue'), startLayer = document.getElementById('start-layer');
+  const track = document.getElementById('track'), fill = document.getElementById('fill'), knob = document.getElementById('knob');
+  const fmt = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+  let armed = new Set(), ticking = false;
+
+  function rearm() { armed = new Set(PAUSES.filter(p => p > v.currentTime + 0.05)); }
+  function hold() { v.pause(); cont.classList.add('show'); }
+  function release() { cont.classList.remove('show'); }
+  function tick() {
+    const t = v.currentTime;
+    for (const p of armed) if (t >= p && t < p + 1.5 && !v.paused) { armed.delete(p); hold(); break; }
+    const f = (t / (v.duration || 1)) * 100; fill.style.width = f + '%'; knob.style.left = f + '%';
+    document.getElementById('cur').textContent = fmt(t);
+    requestAnimationFrame(tick);
+  }
+  function begin() { startLayer.classList.add('hidden'); rearm(); v.play(); if (!ticking) { ticking = true; requestAnimationFrame(tick); } }
+  function seek(t) { release(); v.currentTime = Math.max(0, Math.min(t, v.duration - 0.1)); rearm(); }
+  v.addEventListener('loadedmetadata', () => {
+    document.getElementById('dur').textContent = fmt(v.duration);
+    for (const [t, label] of SECTIONS.slice(1)) {
+      const m = document.createElement('div'); m.className = 'mark'; m.style.left = (t / v.duration * 100) + '%';
+      const s = document.createElement('span'); s.textContent = label; m.appendChild(s); track.appendChild(m);
+    }
+  });
+  v.addEventListener('play', () => document.getElementById('pp-icon').innerHTML = '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>');
+  v.addEventListener('pause', () => document.getElementById('pp-icon').innerHTML = '<path d="M8 5v14l11-7z"/>');
+  document.getElementById('start').onclick = begin;
+  cont.onclick = () => { release(); v.play(); };
+  document.getElementById('pp').onclick = () => { if (!startLayer.classList.contains('hidden')) return begin();
+                                                  if (v.paused) { release(); v.play(); } else v.pause(); };
+  document.getElementById('back').onclick = () => { const t = v.currentTime - 2; const s = [...SECTIONS].reverse().find(([st]) => st <= t); seek(s ? s[0] : 0); };
+  document.getElementById('fwd').onclick = () => { const s = SECTIONS.find(([st]) => st > v.currentTime + 0.5); if (s) seek(s[0]); };
+  let drag = false;
+  const toT = e => { const r = track.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * v.duration; };
+  track.addEventListener('pointerdown', e => { if (!startLayer.classList.contains('hidden')) begin(); drag = true; track.setPointerCapture(e.pointerId); seek(toT(e)); });
+  track.addEventListener('pointermove', e => { if (drag) seek(toT(e)); });
+  track.addEventListener('pointerup', () => drag = false);
+  v.addEventListener('ended', () => release());
+</script>
+</body>
+</html>

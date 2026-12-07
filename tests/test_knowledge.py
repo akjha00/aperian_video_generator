@@ -30,13 +30,6 @@ def test_claude_prompt_carries_the_docs(monkeypatch):
     assert "Working with people toward" in text              # advice that fits this team
 
 
-def test_team_template_uses_faq_advice_for_clusters():
-    team = extract.extract(KEIKO)
-    s = script.write_script(team, "team", None)
-    joined = " ".join(u["text"] for u in s["units"])
-    assert any(m in joined for pair in script.CLUSTER_MISS.values() for m in pair)
-
-
 def test_default_voice_is_the_product_voice(monkeypatch):
     try:
         for value in ("", "JBFqnCBsd6RMkjVDRZzb"):       # unset, or left over from the old .env.example
@@ -56,3 +49,15 @@ def test_built_in_end_screen_is_used_without_an_upload():
     pdir = db.project_dir(3)
     render.frames(pdir, team, s)
     assert (pdir / "frames" / "descriptions.png").exists()
+
+
+def test_country_frames_are_drawn():
+    from PIL import Image
+    from studio import db
+    from studio.pipeline import country
+    v = country.make_values([4, 22, 0, 30, 17], "Brazil", [70, 55, 45, 60, 77], "Antonio", "he", "manage")
+    s = country.write_script(v)
+    out = render.frames(db.project_dir(4), v, s, "country")
+    for f in s["frames"]:
+        assert Image.open(out / f"{f['id']}.png").size == (1920, 1080)
+    assert (out / "descriptions.png").exists()

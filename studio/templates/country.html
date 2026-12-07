@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Country comparison · Team Video Studio{% endblock %}
+{% block body %}
+<div class="card">
+  <h2>Make a country comparison video</h2>
+  <p class="muted" style="margin-top:0">For one person: your own GlobeSmart Profile next to a country profile, for working with someone from
+    that country. The video zooms into the dimension descriptions for five common tasks, ends with "Bridging the gaps",
+    and plays as a module with a Continue button after each task.</p>
+  <form method="post" action="{{ url_for('create_country') }}" enctype="multipart/form-data">
+    <div class="row">
+      <div style="flex:2"><label>Screenshot of your profile next to the country profile</label>
+        <input type="file" name="screenshot" accept="image/png,image/jpeg,image/webp"></div>
+      <div><label>Their first name</label><input type="text" name="person" placeholder="e.g. Antonio" required></div>
+      <div><label>Refer to them as</label><select name="pronoun"><option value="he">he / him</option><option value="she">she / her</option><option value="they" selected>they / them</option></select></div>
+      <div><label>You…</label><select name="relation"><option value="manage">manage them</option><option value="colleague">work with them as a colleague</option></select></div>
+    </div>
+    <details style="margin-top:12px"><summary class="small">No screenshot? Type the placements instead</summary>
+      <p class="muted small">0 is the left end of a track, 100 the right end.</p>
+      <div class="row" style="margin-bottom:8px"><div><label>Country</label><input type="text" name="country" placeholder="e.g. Brazil"></div></div>
+      <table style="max-width:760px">
+        <tr><th></th>{% for a, b in DIMS %}<th>{{ a }} – {{ b }}</th>{% endfor %}</tr>
+        <tr><td><strong>You</strong></td>{% for i in range(5) %}<td><input type="number" min="0" max="100" name="you{{ i }}" style="width:72px"></td>{% endfor %}</tr>
+        <tr><td><strong>Country</strong></td>{% for i in range(5) %}<td><input type="number" min="0" max="100" name="c{{ i }}" style="width:72px"></td>{% endfor %}</tr>
+      </table>
+    </details>
+    <p style="margin:14px 0 0"><button class="btn primary" {{ 'disabled' if missing_keys }}>Make the video</button>
+      <span class="muted small">Takes a few minutes; you can leave the page.</span></p>
+  </form>
+</div>
+
+<h2>Your country comparison videos</h2>
+{% if not projects %}<p class="muted">Nothing yet.</p>{% endif %}
+<div class="grid">
+{% for p in projects %}
+  {% set v = videos.get(p.id) %}
+  <a class="card" href="{{ url_for('project', pid=p.id) }}" style="text-decoration:none;color:inherit;display:block;margin:0">
+    <img src="{{ url_for('thumb', pid=p.id) }}" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:#fff">
+    <div style="display:flex;justify-content:space-between;gap:8px;margin-top:10px;align-items:center">
+      <strong>{{ p.name }}</strong>
+      {% if p.status in BUSY %}<span class="pill busy">{{ BUSY[p.status] }}</span>
+      {% elif v %}<span class="pill done">v{{ v.version }} · {{ v.duration|mmss }}</span>
+      {% elif p.status == 'failed' %}<span class="pill" style="background:#FDECEA;color:#A33">Couldn't make it</span>
+      {% else %}<span class="pill">Draft</span>{% endif %}
+    </div>
+    <div class="muted small">Country comparison · {{ p.updated|ago }}</div>
+  </a>
+{% endfor %}
+</div>
+{% endblock %}

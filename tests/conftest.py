@@ -1,8 +1,7 @@
 """Shared test set-up. Nothing here (or in any test) talks to Anthropic or ElevenLabs:
-- both services are forced into demo mode, whatever is in your .env;
+- the Anthropic client is replaced by a stand-in (fake_claude.py) and ElevenLabs by silent clips;
 - any network connection other than to this computer fails the test immediately;
-- tests that exercise the real API code paths replace the clients with fakes."""
-import os
+- fake keys are set, so the app behaves as it does with real keys in .env."""
 import pathlib
 import socket
 import subprocess
@@ -12,14 +11,18 @@ import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
-os.environ["STUDIO_MOCK_CLAUDE"] = "1"
-os.environ["STUDIO_MOCK_VOICE"] = "1"
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
 
 from studio import config, db  # noqa: E402
+from studio.pipeline import voice as _voice  # noqa: E402
+
+REAL_ELEVENLABS = _voice._elevenlabs   # the real request, for the tests that check it (with requests faked)
 
 FIXTURES = pathlib.Path(__file__).parent / "fixtures"
 TED = FIXTURES / "ted.png"
 KEIKO = FIXTURES / "keiko.png"
+
+SPEECH = {"words_per_sec": 2.6}   # pace of the stand-in narration
 
 
 @pytest.fixture(autouse=True)
@@ -35,23 +38,35 @@ def no_network(monkeypatch):
     monkeypatch.setattr(socket.socket, "connect", guarded)
 
 
+def silent_mp3(seconds):
+    r = subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono",
+                        "-t", f"{seconds:.3f}", "-c:a", "libmp3lame", "-f", "mp3", "pipe:1"],
+                       capture_output=True, check=True)
+    return r.stdout
+
+
 @pytest.fixture(autouse=True)
-def demo_mode(monkeypatch, tmp_path):
-    """Every test gets demo mode, fake keys and its own empty data folder."""
-    monkeypatch.setattr(config, "MOCK_CLAUDE", True)
-    monkeypatch.setattr(config, "MOCK_VOICE", True)
+def fake_services(monkeypatch, tmp_path):
+    """Every test gets fake keys, stand-ins for both services and its own empty data folder."""
+    import anthropic
+    from fake_claude import FakeClaude
+    from studio.pipeline import voice
     monkeypatch.setattr(config, "ANTHROPIC_API_KEY", "test-key-not-real")
     monkeypatch.setattr(config, "ELEVENLABS_API_KEY", "test-key-not-real")
     monkeypatch.setattr(config, "DATA_DIR", tmp_path / "data")
+    FakeClaude.calls = []
+    monkeypatch.setattr(anthropic, "Anthropic", FakeClaude)
+    monkeypatch.setattr(voice, "_elevenlabs", lambda text, prev, nxt, vid: (
+        silent_mp3(max(0.3, len(text.split()) / SPEECH["words_per_sec"])), None))
     db.init()
     yield
 
 
 @pytest.fixture
 def fast_voice(monkeypatch):
-    """Demo narration at a very fast pace, so rendered test videos are a few seconds long."""
+    """Very fast narration, so rendered test videos are a few seconds long."""
     from studio.pipeline import voice
-    monkeypatch.setattr(voice, "WORDS_PER_SEC", 40.0)
+    monkeypatch.setitem(SPEECH, "words_per_sec", 40.0)
     monkeypatch.setattr(voice, "PAUSE", 0.2)
     monkeypatch.setattr(voice, "SECTION_PAUSE", 0.3)
 

@@ -35,9 +35,28 @@ ELEVENLABS_MODEL = os.environ.get("ELEVENLABS_MODEL", "eleven_multilingual_v2")
 DATA_DIR = pathlib.Path(os.environ.get("STUDIO_DATA_DIR", ROOT / "data")).resolve()
 SECRET_KEY = os.environ.get("STUDIO_SECRET_KEY", "dev-only-change-me")
 
-# Demo mode switches on per service when its key is missing.
-MOCK_CLAUDE = not ANTHROPIC_API_KEY or os.environ.get("STUDIO_MOCK_CLAUDE") == "1"
-MOCK_VOICE = not ELEVENLABS_API_KEY or os.environ.get("STUDIO_MOCK_VOICE") == "1"
+
+
+class MissingKey(Exception):
+    """A key the app needs is not in .env; the message is shown to the person as it is."""
+
+
+def missing_keys(voice=True):
+    """Names of the keys that are still empty. Both are needed: there is no demo mode."""
+    out = []
+    if not ANTHROPIC_API_KEY:
+        out.append("ANTHROPIC_API_KEY")
+    if voice and not ELEVENLABS_API_KEY:
+        out.append("ELEVENLABS_API_KEY")
+    return out
+
+
+def require_keys(voice=True):
+    missing = missing_keys(voice)
+    if missing:
+        raise MissingKey("The app can't make videos yet because " + " and ".join(missing) +
+                         (" is" if len(missing) == 1 else " are") + " missing from the .env file. "
+                         "Add the key, then stop the app (Ctrl+C) and start it again. Settings shows how.")
 
 DIMS = [("Independent", "Interdependent"), ("Egalitarianism", "Status"), ("Risk", "Certainty"),
         ("Direct", "Indirect"), ("Task", "Relationship")]

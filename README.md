@@ -1,7 +1,15 @@
 # Team Video Studio
 
-A small web app that turns a GlobeSmart team profile screenshot into a narrated 1920x1080 MP4, such as
-"Suggestions for a Team Leader - Keiko" or a team overview.
+A small web app that turns GlobeSmart profile screenshots into narrated 1920x1080 videos:
+
+- **Team videos** (first tab): "Suggestions for a Team Leader - Keiko", or a team overview, from a team profile.
+- **Country comparison** (second tab): one person's own profile next to a country profile, for working with
+  someone from that country, such as "Working with Antonio: You and the Brazil Profile". It zooms into the
+  dimension descriptions for five common tasks and ends with "Bridging the gaps".
+
+Every video plays as a **module**: it pauses with a Continue button at the end of each main section, and the
+play bar shows the sections. You can always download the full video as one MP4, or the module as a zip (a web
+page, the video and a poster image) to put on a website or learning platform.
 
 Upload a screenshot, choose a leader video or a team overview, and click **Make the video**. The app reads the
 chart with Claude (for a leader video, the leader is the person highlighted on the chart), writes the script,
@@ -68,19 +76,16 @@ Put these in `.env` (never in the code or in chat):
 | `ELEVENLABS_API_KEY` | the narration voice | elevenlabs.io, Profile, API keys |
 | `ELEVENLABS_VOICE_ID` | which voice (optional; leave empty for the product voice `umanVmw5KXdXCflmFv3k`) | the voice's id in ElevenLabs VoiceLab |
 
-Without a key, that part runs in **demo mode**, so you can try the whole flow first:
+Both keys are needed: there is no demo mode. Until both are in `.env`, every page shows which one is missing
+and the "Make the video" buttons are off.
 
-- no Anthropic key: only the two sample screenshots (Ted's and Keiko's teams) work, using values measured by
-  hand. Scripts come from a simple built-in template.
-- no ElevenLabs key: the narration is silent, timed at a normal speaking pace, and captions are burned in.
-
-### Leaving demo mode
+### Adding your keys
 
 1. Get an Anthropic API key (console.anthropic.com, Settings, API keys) and an ElevenLabs API key
    (elevenlabs.io, your profile, API keys).
 2. Open `.env` in the app's folder (`open -e .env` on a Mac).
 3. Paste each key after its `=` sign, with no spaces or quotes, and save.
-4. Stop the app (Ctrl+C) and start it again (`python run.py`). Settings in the app will show both as Connected.
+4. Stop the app (Ctrl+C) and start it again (`python run.py`). Settings in the app will show both as "Key added".
 
 ### End screen
 
@@ -99,9 +104,9 @@ Comparisons.xlsx"`.
 
 ## Tests
 
-The tests never call Anthropic or ElevenLabs, even if your keys are in `.env`: both services are forced into
-demo mode, the code that talks to them is tested against fakes, and any attempt to reach the internet fails the
-test. They cover reading the screenshot (and every "can't read this" message), script writing and the wording
+The tests never call Anthropic or ElevenLabs, even if your keys are in `.env`: both are replaced by stand-ins
+(`tests/fake_claude.py` answers like Claude would be asked to, and the voice is silent clips), and any attempt to
+reach the internet fails the test. They cover reading the screenshot (and every "can't read this" message), script writing and the wording
 rules, narration timing, uploading your own recording, drawing the chart (including on a Mac without
 fontconfig), and the whole upload-to-video flow in the web app.
 
@@ -120,6 +125,9 @@ pytest -m "not slow"        # skips the video renders, about 10 seconds
 - `studio/pipeline/script.py`: Claude writes the script and frame plan; the wording rules live here.
 - `studio/knowledge/`: the GlobeSmart background docs, as data the script writer uses.
 - `studio/pipeline/voice.py`: ElevenLabs narration, one request per paragraph, so switch times are exact.
+- `studio/pipeline/country.py` and `studio/engine/country_frames.py`: the country comparison script and its
+  pictures (the two profiles, the task list, the zoomed descriptions, "Bridging the gaps").
+- `studio/pipeline/module.py` and `studio/templates/module.html`: the module player and its zip.
 - `studio/pipeline/render.py` and `studio/engine/`: the skill's `team_frames.py`, `build_video.py` and
   `align_audio.py`, unchanged.
 - `tests/`: the test suite (see above).

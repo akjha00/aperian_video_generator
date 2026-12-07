@@ -17,15 +17,27 @@ def run(args, what):
     return r
 
 
-def frames(pdir, team, script):
+def end_screen():
+    desc = config.DATA_DIR / "assets" / "descriptions.png"   # uploaded under Settings
+    return desc if desc.exists() else knowledge.END_SCREEN    # the GlobeSmart dimension descriptions
+
+
+def frames(pdir, team, script, kind="leader"):
+    if kind == "country":
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("country_frames", ENGINE / "country_frames.py")
+        mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+        out = pdir / "frames"
+        for old in out.glob("*.png") if out.exists() else []:
+            old.unlink()
+        mod.draw_all(team, script, out, end_screen())
+        return out
     spec = {"people": team["people"], "frames": script["frames"]}
     if script.get("title") and team.get("show_title", True):
         spec["title"] = script["title"]
     (pdir / "team.json").write_text(json.dumps(spec, indent=1, ensure_ascii=False))
     args = [sys.executable, str(ENGINE / "team_frames.py"), str(pdir / "team.json"), str(pdir / "frames")]
-    desc = config.DATA_DIR / "assets" / "descriptions.png"   # uploaded under Settings
-    if not desc.exists():
-        desc = knowledge.END_SCREEN                            # the GlobeSmart dimension descriptions
+    desc = end_screen()
     if desc.exists():
         args += ["--descriptions", str(desc)]
     run(args, "Drawing the chart frames")
