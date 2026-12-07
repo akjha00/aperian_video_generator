@@ -97,8 +97,7 @@ ships with the app; to use a different one, upload it under Settings.
 The client's GlobeSmart docs live in `studio/knowledge/`: the dimension descriptions, the "Understanding your
 GlobeSmart Profile" text, the FAQ for teams, and the two advice spreadsheets (188 tips, each tied to an end or the
 middle of a dimension, in `profile_advice.json`). When Claude writes a script it gets the descriptions, the FAQ
-points and the tips that fit where the team actually sits, and paraphrases them under the wording rules. The
-demo-mode template uses wording paraphrased from the same docs. If the spreadsheets change, rebuild the tips
+points and the tips that fit where the team actually sits, and paraphrases them under the wording rules. If the spreadsheets change, rebuild the tips
 with `pip install openpyxl` and `python tools/import_docs.py "GlobeSmart Profile Advice.xlsx" "Profile Advice
 Comparisons.xlsx"`.
 
