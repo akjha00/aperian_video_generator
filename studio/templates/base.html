@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Team Video Studio{% endblock %}</title>
+<style>
+  :root { --bg:#F6F3EE; --card:#fff; --ink:#1F1D1A; --muted:#7A726A; --line:#E3DDD4; --accent:#C8553D; --accent-ink:#fff; --soft:#FFF0D2; --ok:#2E7D4F; --warn:#9A5B00; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header.top { display:flex; align-items:center; gap:16px; padding:14px 24px; border-bottom:1px solid var(--line); background:var(--card); }
+  header.top a.brand { font-weight:700; color:var(--ink); text-decoration:none; font-size:17px; }
+  header.top nav { margin-left:auto; display:flex; gap:16px; }
+  header.top nav a { color:var(--muted); text-decoration:none; }
+  main { max-width:1100px; margin:0 auto; padding:24px 16px 80px; }
+  h1 { font-size:24px; margin:4px 0 16px; } h2 { font-size:18px; margin:0 0 12px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; margin-bottom:18px; }
+  .muted { color:var(--muted); } .small { font-size:13px; }
+  .btn { display:inline-block; border:1px solid var(--line); background:#fff; color:var(--ink); padding:8px 14px; border-radius:8px; font:inherit; cursor:pointer; text-decoration:none; }
+  .btn.primary { background:var(--accent); color:var(--accent-ink); border-color:var(--accent); font-weight:600; }
+  .btn.danger { color:#A33; } .btn:disabled { opacity:.5; cursor:default; }
+  input[type=text], input[type=number], select, textarea { font:inherit; border:1px solid var(--line); border-radius:8px; padding:7px 9px; background:#fff; color:var(--ink); }
+  textarea { width:100%; resize:vertical; }
+  label { display:block; font-weight:600; margin-bottom:4px; }
+  .row { display:flex; gap:16px; flex-wrap:wrap; align-items:flex-end; } .row > div { min-width:180px; }
+  .flash { background:var(--soft); border:1px solid #F0D9A8; padding:10px 14px; border-radius:8px; margin-bottom:16px; }
+  .error { background:#FDECEA; border:1px solid #F3C4BE; padding:10px 14px; border-radius:8px; margin-bottom:16px; }
+  .banner { background:#EEF4FB; border:1px solid #CFE0F3; padding:10px 14px; border-radius:8px; margin-bottom:16px; font-size:14px; }
+  table { border-collapse:collapse; width:100%; } th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:middle; }
+  th { font-size:13px; color:var(--muted); font-weight:600; }
+  .steps { display:flex; gap:8px; margin-bottom:18px; flex-wrap:wrap; }
+  .steps a { padding:6px 12px; border-radius:999px; border:1px solid var(--line); color:var(--muted); text-decoration:none; font-size:14px; background:#fff; }
+  .steps a.on { background:var(--ink); color:#fff; border-color:var(--ink); } .steps a.off { pointer-events:none; opacity:.5; }
+  .pill { font-size:12px; padding:2px 8px; border-radius:999px; background:#EEE9E1; color:var(--muted); white-space:nowrap; }
+  .pill.done { background:#E3F1E8; color:var(--ok); } .pill.busy { background:var(--soft); color:var(--warn); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px,1fr)); gap:16px; }
+  .spinner { display:inline-block; width:16px; height:16px; border:2px solid var(--line); border-top-color:var(--accent); border-radius:50%; animation:spin 1s linear infinite; vertical-align:-3px; margin-right:8px; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  @media (max-width:700px) { .hide-sm { display:none; } }
+</style>
+{% block head %}{% endblock %}
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="{{ url_for('index') }}">Team Video Studio</a>
+  <nav><a href="{{ url_for('index') }}">Videos</a><a href="{{ url_for('settings') }}">Settings</a></nav>
+</header>
+<main>
+  {% if mock_claude or mock_voice %}
+  <div class="banner">Demo mode:
+    {% if mock_claude %}only the two sample screenshots work, and scripts come from a simple template (no Anthropic key){% endif %}{% if mock_claude and mock_voice %}; {% endif %}
+    {% if mock_voice %}narration is silent with captions (no ElevenLabs key){% endif %}.
+    <a href="{{ url_for('settings') }}">How to leave demo mode</a></div>
+  {% endif %}
+  {% with msgs = get_flashed_messages() %}{% for m in msgs %}<div class="flash">{{ m }}</div>{% endfor %}{% endwith %}
+  {% block body %}{% endblock %}
+</main>
+</body>
+</html>

@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% block title %}{{ p.name }} · Team Video Studio{% endblock %}
+{% block body %}
+{% set busy = p.status in BUSY %}
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+  <h1>{{ p.name }}</h1>
+  <form method="post" action="{{ url_for('delete', pid=p.id) }}" onsubmit="return confirm('Delete this project and its videos?')">
+    <button class="btn danger small">Delete project</button></form>
+</div>
+{% if videos %}<div class="steps">
+  {% for key, label in STEPS %}
+    {% set enabled = (key == 'values' and values) or (key == 'script' and script) or (key == 'done' and videos) %}
+    <a href="{{ url_for('project', pid=p.id, step=key) }}" class="{{ 'on' if view == key else '' }} {{ '' if enabled else 'off' }}">{{ loop.index }}. {{ label }}</a>
+  {% endfor %}
+</div>{% endif %}
+
+{% if p.error and not (p.status == 'failed' and not videos) %}<div class="error">{{ p.error }}</div>{% endif %}
+
+{% if busy %}
+<div class="card" id="busy"><span class="spinner"></span><strong>Making the video…</strong>
+  <span class="muted" id="busyMsg">{{ job.message if job and job.message else '' }}</span>
+  <p class="muted small" style="margin:8px 0 0">This usually takes a few minutes. You can leave this page; the work carries on in the background.</p></div>
+<script>
+  (function poll(){ fetch("{{ url_for('status', pid=p.id) }}").then(r => r.json()).then(j => {
+      if (!j.busy) { location.href = "{{ url_for('project', pid=p.id) }}"; return; }
+      document.getElementById('busyMsg').textContent = j.message || ''; setTimeout(poll, 1500); }).catch(() => setTimeout(poll, 3000)); })();
+</script>
+{% endif %}
+
+{% if p.status == 'failed' and not videos %}
+<div class="card">
+  <h2>This screenshot couldn't be made into a video</h2>
+  <p>{{ p.error }}</p>
+  <img src="{{ url_for('screenshot', pid=p.id) }}" alt="Your screenshot" style="width:100%;max-height:360px;object-fit:contain;border:1px solid var(--line);border-radius:8px;background:#fff;margin:6px 0 14px">
+  <div class="row"><a class="btn primary" href="{{ url_for('index') }}">Upload a different screenshot</a>
+    <form method="post" action="{{ url_for('retry', pid=p.id) }}"><button class="btn">Try this one again</button></form></div>
+</div>
+{% endif %}
+
+{# ------------------------------------------------------------------ values (optional) #}
+{% if view == 'values' and values and videos and not busy %}
+<form method="post" action="{{ url_for('save_values', pid=p.id) }}">
+<div class="card">
+  <h2>Change the values (optional)</h2>
+  <p class="muted">Optional. These placements were read from the screenshot: 0 is the left end of a track, 100 the right end. Compare them with the screenshot and correct anything that looks off.</p>
+  {% if values.notes %}<p class="small"><strong>Note:</strong> {{ values.notes }}</p>{% endif %}
+  {% if values.left_out %}<p class="small"><strong>Left out (not people):</strong> {{ values.left_out|join(', ') }}</p>{% endif %}
+  <img src="{{ url_for('screenshot', pid=p.id) }}" alt="Screenshot" style="width:100%;max-height:460px;object-fit:contain;border:1px solid var(--line);border-radius:8px;background:#fff;margin-bottom:12px">
+  <div style="overflow-x:auto">
+  <table id="people">
+    <tr><th>Keep</th><th>Name</th><th>Colour</th>{% for a, b in DIMS %}<th>{{ a }} – {{ b }}</th>{% endfor %}</tr>
+    {% for person in values.people %}{% set k = loop.index0 %}
+    <tr>
+      <td><input type="checkbox" name="p{{k}}-keep" value="1" checked></td>
+      <td><input type="text" name="p{{k}}-name" value="{{ person.name }}" style="width:130px"></td>
+      <td><input type="color" name="p{{k}}-color" value="{{ person.color }}"></td>
+      {% for v in person['values'] %}<td><input type="number" min="0" max="100" name="p{{k}}-v{{loop.index0}}" value="{{ v }}" style="width:72px"></td>{% endfor %}
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+  <p><button type="button" class="btn small" onclick="addPerson()">+ Add a person</button></p>
+</div>
+<div class="card">
+  <h2>About the video</h2>
+  <div class="row">
+    <div><label>Project name</label><input type="text" name="name" value="{{ p.name }}"></div>
+    <div><label>Kind</label><select name="kind" id="kind2" onchange="document.getElementById('lb2').style.display=this.value==='leader'?'':'none'">
+      <option value="leader" {{ 'selected' if p.kind=='leader' }}>Suggestions for a team leader</option>
+      <option value="team" {{ 'selected' if p.kind=='team' }}>Team overview</option></select></div>
+    <div id="lb2" style="{{ '' if p.kind=='leader' else 'display:none' }}"><label>Leader</label><select name="leader">
+      {% for person in values.people %}<option {{ 'selected' if person.name == p.leader }}>{{ person.name }}</option>{% endfor %}</select></div>
+  </div>
+</div>
+<p class="row"><button class="btn" name="action" value="save">Save</button>
+  <button class="btn primary" name="action" value="script">Save and make a new version</button>
+  {% if script %}<a class="btn" href="{{ url_for('project', pid=p.id, step='script') }}">Back to the current script</a>{% endif %}</p>
+</form>
+<script>
+function addPerson(){ const t=document.getElementById('people'); const k=t.rows.length-1;
+  const r=t.insertRow(); r.innerHTML=`<td><input type="checkbox" name="p${k}-keep" value="1" checked></td><td><input type="text" name="p${k}-name" style="width:130px"></td><td><input type="color" name="p${k}-color" value="#888888"></td>`+[0,1,2,3,4].map(i=>`<td><input type="number" min="0" max="100" name="p${k}-v${i}" value="50" style="width:72px"></td>`).join(''); }
+</script>
+{% endif %}
+
+{# ------------------------------------------------------------------ step 2: script #}
+{% if view == 'script' and script and videos and not busy %}
+{% set names = values.people|map(attribute='name')|list %}
+<form method="post" action="{{ url_for('save_script', pid=p.id) }}" enctype="multipart/form-data">
+<div class="card">
+  <h2>Edit the script (optional)</h2>
+  <p class="muted">Edit any paragraph. Each paragraph can switch the chart to a different view; "keep" stays on the current one. About {{ words }} words, roughly {{ (words / 155)|round(1) }} minutes of narration.</p>
+  <div class="row" style="margin-bottom:14px">
+    <div style="flex:1"><label>Title</label><input type="text" name="title" value="{{ script.title }}" style="width:100%"></div>
+    <div><label style="font-weight:400"><input type="checkbox" name="show_title" value="1" {{ 'checked' if values.get('show_title', True) }}> Show the title on the chart</label></div>
+  </div>
+  <div id="units">
+  {% for u in script.units %}{% set k = loop.index0 %}
+    <div class="unit" style="display:grid;grid-template-columns:160px 1fr;gap:10px;margin-bottom:10px">
+      <select name="u{{k}}-show"><option value="">keep</option>{% for f in script.frames %}<option value="{{ f.id }}" {{ 'selected' if f.id == u.show }}>{{ f.id }}</option>{% endfor %}</select>
+      <textarea name="u{{k}}-text" rows="3">{{ u.text }}</textarea>
+    </div>
+  {% endfor %}
+  </div>
+  <button type="button" class="btn small" onclick="addUnit()">+ Add a paragraph</button>
+  <span class="muted small">To remove a paragraph, clear its text.</span>
+</div>
+
+<div class="card">
+  <h2>Chart views</h2>
+  <p class="muted">Each view highlights some people and some rows. Save to refresh the previews.</p>
+  <div class="grid" id="frames">
+  {% for f in script.frames %}{% set k = loop.index0 %}
+    <div style="border:1px solid var(--line);border-radius:10px;padding:12px">
+      <img src="{{ url_for('frame_preview', pid=p.id, fid=f.id) }}?t={{ p.updated }}" loading="lazy" alt="" style="width:100%;border-radius:6px;border:1px solid var(--line)">
+      <div class="row" style="margin-top:8px;justify-content:space-between"><input type="text" name="f{{k}}-id" value="{{ f.id }}" style="width:150px">
+        <label style="font-weight:400" class="small"><input type="checkbox" name="f{{k}}-remove" value="1"> remove</label></div>
+      <div class="small" style="margin-top:6px"><strong>People:</strong>
+        <label style="display:inline;font-weight:400"><input type="checkbox" name="f{{k}}-focus" value="__all__" {{ 'checked' if f.focus == 'all' }}> everyone</label>
+        {% for n in names %}<label style="display:inline;font-weight:400;margin-left:6px"><input type="checkbox" name="f{{k}}-focus" value="{{ n }}" {{ 'checked' if f.focus != 'all' and n in f.focus }}> {{ n }}</label>{% endfor %}</div>
+      <div class="small" style="margin-top:4px"><strong>Rows:</strong>
+        {% for a, b in DIMS %}<label style="display:inline;font-weight:400;margin-left:6px"><input type="checkbox" name="f{{k}}-rows" value="{{ loop.index0 }}" {{ 'checked' if loop.index0 in f.rows }}> {{ a }}</label>{% endfor %}</div>
+    </div>
+  {% endfor %}
+  </div>
+  <p><button type="button" class="btn small" onclick="addFrame()">+ Add a view</button></p>
+</div>
+
+<div class="card">
+  <h2>Make the video</h2>
+  <div class="row">
+    <div><label>ElevenLabs voice id <span class="muted small">(optional)</span></label><input type="text" name="voice_id" placeholder="default voice" {{ 'disabled' if mock_voice }}></div>
+    <div><label>Hold before end screen (s)</label><input type="number" step="0.5" min="0" name="hold" value="1.5" style="width:90px"></div>
+    <div><label style="font-weight:400"><input type="checkbox" name="captions" value="1" {{ 'checked' if mock_voice }}> Burn in captions</label></div>
+  </div>
+  <details style="margin-top:12px"><summary class="small">Already recorded the narration yourself? Upload the MP3 instead</summary>
+    <p class="muted small">The recording must match the script above, paragraph for paragraph. The switches are placed at the pauses between paragraphs.</p>
+    <input type="file" name="narration" accept="audio/mpeg,audio/mp3,audio/wav"></details>
+</div>
+<p class="row"><button class="btn" name="action" value="save">Save</button>
+  <button class="btn" name="action" value="rewrite" onclick="return confirm('Replace this script with a freshly written one? Your edits will be lost.')">Write a new script</button>
+  <button class="btn primary" name="action" value="render">Save and make the video</button></p>
+</form>
+<template id="unitT"><div class="unit" style="display:grid;grid-template-columns:160px 1fr;gap:10px;margin-bottom:10px">
+  <select name="u__K__-show"><option value="">keep</option>{% for f in script.frames %}<option value="{{ f.id }}">{{ f.id }}</option>{% endfor %}</select>
+  <textarea name="u__K__-text" rows="3"></textarea></div></template>
+<template id="frameT"><div style="border:1px solid var(--line);border-radius:10px;padding:12px">
+  <p class="muted small">New view (preview after saving)</p><input type="text" name="f__K__-id" placeholder="e.g. 08_lisa">
+  <div class="small" style="margin-top:6px"><strong>People:</strong> <label style="display:inline;font-weight:400"><input type="checkbox" name="f__K__-focus" value="__all__" checked> everyone</label>
+  {% for n in names %}<label style="display:inline;font-weight:400;margin-left:6px"><input type="checkbox" name="f__K__-focus" value="{{ n }}"> {{ n }}</label>{% endfor %}</div>
+  <div class="small" style="margin-top:4px"><strong>Rows:</strong>{% for a, b in DIMS %}<label style="display:inline;font-weight:400;margin-left:6px"><input type="checkbox" name="f__K__-rows" value="{{ loop.index0 }}"> {{ a }}</label>{% endfor %}</div></div></template>
+<script>
+function addFrom(tid, host, sel){ const k=document.querySelectorAll(sel).length;
+  const d=document.createElement('div'); d.innerHTML=document.getElementById(tid).innerHTML.replaceAll('__K__', k);
+  document.getElementById(host).appendChild(d.firstElementChild); }
+function addUnit(){ addFrom('unitT','units','#units .unit'); }
+function addFrame(){ addFrom('frameT','frames','#frames > div'); }
+</script>
+{% endif %}
+
+{# ------------------------------------------------------------------ step 3: video #}
+{% if view == 'done' and videos and not busy %}
+{% set v = videos[0] %}
+<div class="card">
+  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+    <h2 style="margin:0">{{ v.filename }}</h2>
+    <span><a class="btn primary" href="{{ url_for('video', pid=p.id, vid=v.id, download=1) }}">Download MP4</a></span>
+  </div>
+  <p class="muted small">{{ v.duration|mmss }} · made {{ v.created|ago }}{% if v.mock_voice %} · demo narration (silent){% endif %}
+    · <a href="{{ url_for('project', pid=p.id, step='script') }}">Change something</a></p>
+  <video controls preload="metadata" style="width:100%;border-radius:8px;background:#000" src="{{ url_for('video', pid=p.id, vid=v.id) }}"></video>
+</div>
+{% if alignment %}
+<div class="card"><h2>How your recording lined up</h2>
+  <p class="muted small">Paragraphs marked "check" were much longer or shorter than expected, which usually means the recording and the script differ there.</p>
+  <table>{% for a in alignment %}<tr><td>{{ a.start|mmss }}</td><td>{{ a.text }}…</td><td>{% if a.check %}<span class="pill busy">check</span>{% endif %}</td></tr>{% endfor %}</table></div>
+{% endif %}
+{% if videos|length > 1 %}
+<div class="card"><h2>Earlier versions</h2><table>
+  {% for o in videos[1:] %}<tr><td>{{ o.filename }}</td><td class="muted">{{ o.duration|mmss }}</td><td class="muted hide-sm">{{ o.created|ago }}</td>
+    <td><a href="{{ url_for('video', pid=p.id, vid=o.id) }}" target="_blank">Watch</a> · <a href="{{ url_for('video', pid=p.id, vid=o.id, download=1) }}">Download</a></td></tr>{% endfor %}
+</table></div>
+{% endif %}
+{% endif %}
+{% endblock %}

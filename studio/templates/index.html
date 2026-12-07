@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="card">
+  <h2>Make a new video</h2>
+  <form method="post" action="{{ url_for('create') }}" enctype="multipart/form-data">
+    <div class="row">
+      <div style="flex:2"><label>Team profile screenshot</label><input type="file" name="screenshot" accept="image/png,image/jpeg,image/webp" required></div>
+      <div><label>Kind of video</label>
+        <select name="kind">
+          <option value="leader">Suggestions for a team leader</option>
+          <option value="team">Team overview</option>
+        </select></div>
+      <div><button class="btn primary">Make the video</button></div>
+    </div>
+    <p class="muted small" style="margin:10px 0 0">For a leader video, the leader is the person highlighted on the chart. The video takes a few minutes; you can upload more in the meantime.</p>
+  </form>
+</div>
+
+<h2>Your videos</h2>
+{% if not projects %}<p class="muted">Nothing yet. Upload a screenshot above to start.</p>{% endif %}
+<div class="grid">
+{% for p in projects %}
+  {% set v = videos.get(p.id) %}
+  <a class="card" href="{{ url_for('project', pid=p.id) }}" style="text-decoration:none;color:inherit;display:block;margin:0">
+    <img src="{{ url_for('screenshot', pid=p.id) }}" alt="" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;border:1px solid var(--line);background:#fff">
+    <div style="display:flex;justify-content:space-between;gap:8px;margin-top:10px;align-items:center">
+      <strong>{{ p.name }}</strong>
+      {% if p.status in BUSY %}<span class="pill busy">{{ BUSY[p.status] }}</span>
+      {% elif v %}<span class="pill done">v{{ v.version }} · {{ v.duration|mmss }}</span>
+      {% elif p.status == 'failed' %}<span class="pill" style="background:#FDECEA;color:#A33">Couldn't make it</span>
+      {% else %}<span class="pill">Draft</span>{% endif %}
+    </div>
+    <div class="muted small">{{ ('Leader video' ~ (': ' ~ p.leader if p.leader else '')) if p.kind == 'leader' else 'Team overview' }} · {{ p.updated|ago }}</div>
+  </a>
+{% endfor %}
+</div>
+{% endblock %}
