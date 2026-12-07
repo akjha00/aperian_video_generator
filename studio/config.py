@@ -23,8 +23,13 @@ ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
 CLAUDE_MODEL = os.environ.get("CLAUDE_MODEL", "claude-opus-5-5")
 
 ELEVENLABS_API_KEY = os.environ.get("ELEVENLABS_API_KEY", "")
-# Default: "George", one of ElevenLabs' premade voices. Change to any voice id in your account.
-ELEVENLABS_VOICE_ID = os.environ.get("ELEVENLABS_VOICE_ID", "JBFqnCBsd6RMkjVDRZzb")
+# Default: the narration voice the client chose for the product. Set ELEVENLABS_VOICE_ID in .env to use another.
+DEFAULT_VOICE_ID = "umanVmw5KXdXCflmFv3k"
+# The earlier .env.example filled in "George" (JBFqnCBsd6RMkjVDRZzb); an .env copied from it gets the new voice too.
+_OLD_EXAMPLE_VOICE = "JBFqnCBsd6RMkjVDRZzb"
+ELEVENLABS_VOICE_ID = os.environ.get("ELEVENLABS_VOICE_ID", "").strip()
+if ELEVENLABS_VOICE_ID in ("", _OLD_EXAMPLE_VOICE):
+    ELEVENLABS_VOICE_ID = DEFAULT_VOICE_ID
 ELEVENLABS_MODEL = os.environ.get("ELEVENLABS_MODEL", "eleven_multilingual_v2")
 
 DATA_DIR = pathlib.Path(os.environ.get("STUDIO_DATA_DIR", ROOT / "data")).resolve()

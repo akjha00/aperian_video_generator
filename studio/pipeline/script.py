@@ -8,7 +8,7 @@ from typing import List
 
 from pydantic import BaseModel
 
-from .. import config
+from .. import config, knowledge
 
 WORDING_RULES = """Wording rules (apply to every sentence):
 - No "strengths and weaknesses" language; never frame a placement as an asset or a deficit.
@@ -84,6 +84,44 @@ def _team_text(team):
     return "\n".join(lines)
 
 
+def _side(v):
+    return 0 if v < 40 else 1 if v > 60 else "middle"
+
+
+def _background(team, kind, leader):
+    """Source material from the GlobeSmart docs: dimension descriptions, FAQ points, and the advice that fits
+    where the people this video is about actually sit."""
+    people = team["people"]
+    if kind == "leader" and leader in [p["name"] for p in people]:
+        me = next(p for p in people if p["name"] == leader)
+        others = [p for p in people if p["name"] != leader] or people
+    else:
+        me, others = None, people
+    tips = []
+    for d in range(5):
+        if me is not None:   # advice for working with the people furthest from the leader
+            avg = sum(p["values"][d] for p in others) / len(others)
+            sides = [1 if avg > me["values"][d] else 0] if abs(avg - me["values"][d]) >= 10 else []
+        else:                # advice for each end the team occupies
+            sides = sorted({_side(p["values"][d]) for p in others}, key=str)
+        for side in sides:
+            label = "the middle" if side == "middle" else knowledge.DIMENSIONS[d]["ends"][side]
+            for t in knowledge.advice_for(d, side, limit=3):
+                tips.append(f"- Working with people toward {label} ({knowledge.DIMENSIONS[d]['name']}): {t}")
+    return f"""Background from the GlobeSmart Profile docs. Use it as source material for what each placement tends
+to mean and for the advice. Put it in your own words so that it follows the wording rules: never copy a phrase
+that mentions a country, culture, foreigners or business partners, and turn instructions into offered suggestions.
+
+The five dimensions, and what people toward each end tend to do:
+{knowledge.dimension_brief()}
+
+From the FAQ for teams:
+""" + "\n".join(f"- {f}" for f in knowledge.FAQ_POINTS) + """
+
+Advice from the Profile Advice library that fits this team:
+""" + ("\n".join(tips) or "- (no large gaps; use the descriptions above)")
+
+
 def normalise(s: dict, names) -> dict:
     """Make ids unique and valid, drop unknown names, and make sure every 'show' points at a real frame."""
     frames, seen = [], set()
@@ -126,6 +164,8 @@ Placements, 0 = left end, 100 = right end:
 
 {WORDING_RULES}
 
+{_background(team, kind, leader)}
+
 Output:
 - title: "Suggestions for a Team Leader - {leader}" for a leader video, otherwise "Team Profile - A Brief Overview".
 - frames: the visuals. id like "02_{(leader or 'team').lower()}" or "04_risk"; focus_everyone true, or false
@@ -152,17 +192,18 @@ Output:
 # ---------------------------------------------------------------------------------------------------------
 # Demo-mode writer: a plain, rule-based script from the placements, so the whole flow works without a key.
 
+# Demo-mode wording, paraphrased from the GlobeSmart docs (studio/knowledge) to fit the wording rules.
 TEND = {  # (left end tendency, right end tendency), written for "you are likely to ..." / "they tend to ..."
-    0: ("make decisions alone and take personal ownership of the work",
-        "look for group input and shared ownership before moving ahead"),
-    1: ("expect anyone to speak up and challenge ideas, whatever their position",
-        "look to the person in charge for direction and respect clear roles"),
-    2: ("move ahead before every detail is settled",
-        "want a clear plan and more information before moving ahead"),
-    3: ("say things plainly and expect the same in return",
-        "read the context and choose words carefully to keep things smooth"),
-    4: ("build trust by getting things done together",
-        "build trust first through conversation and getting to know people"),
+    0: ("act alone and voice disagreement openly",
+        "put group harmony first and work things through together before moving ahead"),
+    1: ("treat everyone much the same and feel free to challenge the views of people in charge",
+        "defer to people in charge and adapt to differences in role and status"),
+    2: ("decide quickly, value speed over thoroughness, and work out the rules along the way",
+        "research the background, set up proper procedures first, and value thoroughness over speed"),
+    3: ("come to the point quickly and give feedback plainly",
+        "explain the background before coming to the point, and show disagreement in subtle ways"),
+    4: ("move quickly to the task and build trust by reaching goals on schedule",
+        "build trust through close personal relationships before getting down to the task"),
 }
 READ_AS = {  # how each end may come across from the other end (adjective phrases)
     0: ("too independent", "slow to commit"), 1: ("too blunt with people in charge", "reluctant to speak up"),
@@ -175,17 +216,40 @@ EXAMPLE = {
     3: "Picture giving feedback on a draft that needs real changes.",
     4: "Picture the first few minutes of a weekly team meeting.",
 }
-ADVICE = {  # (advice for a leader at the left end, advice for a leader at the right end)
-    0: ("One suggestion for you is to agree with your team which decisions you will make alone and which you will talk through first.",
-        "You might consider agreeing with your team which decisions people can make on their own, without waiting for the group."),
-    1: ("It will help if you can say clearly when you are asking for input and when a decision is already made.",
-        "Something you could try is to invite challenge openly, and thank people when they disagree with you."),
-    2: ("A small step that can help is to share the reasoning behind a quick decision, and agree a short checkpoint for review.",
-        "One approach is to agree which parts of a plan need to be settled, and which can be worked out along the way."),
-    3: ("Before you give feedback, it may be worth asking how each person prefers to hear it, and following up one on one.",
-        "Your team may benefit if you say the main point first, and then add the context around it."),
-    4: ("Something you could try is to set aside a few minutes at the start of meetings for a personal check-in.",
-        "You might consider agreeing a clear agenda and outcome for each meeting, alongside time to connect."),
+ADVICE = {  # (advice for a leader at the left end, advice for a leader at the right end), from Profile Advice
+    0: ("One suggestion for you is to give people time to talk a decision through with each other before the "
+        "meeting where it is made. For them, the meeting may be where a decision is confirmed, not where it is reached.",
+        "You might consider agreeing with your team which decisions people can make on their own. And in meetings, "
+        "make room for everyone who wants to give input, including people who disagree."),
+    1: ("It will help if you can pause often to ask for questions, wait a little longer for answers, and follow up "
+        "one on one with people who stay quiet.",
+        "Something you could try is to invite questions and challenge as you go, and keep things informal, so "
+        "people feel free to speak up."),
+    2: ("A small step that can help is to share the relevant information before a meeting, and talk new ideas "
+        "through one on one before asking for a decision.",
+        "One approach is to make room for brainstorming, where ideas can be tested before they are fully formed, "
+        "and to agree which steps can start before every detail is settled."),
+    3: ("Your team may benefit if you follow up one on one after meetings, to check that a yes really means "
+        "agreement and not only that the message was heard.",
+        "It will help if you can give feedback that is specific and timely, with a concrete example, rather than "
+        "a hint."),
+    4: ("Something you could try is to set aside time for a personal check-in at the start of meetings, and to "
+        "share news that is nice to know, not only what is needed for the task.",
+        "You might consider ending each meeting with clear action steps, and keeping the opening chat short when "
+        "time is tight."),
+}
+CLUSTER_MISS = {  # (team clusters toward left end, toward right end), from the FAQ for teams
+    0: ("The group may miss the value of bringing other people in sooner, and of checking that everyone is on board.",
+        "The group may take so long to reach agreement on every detail that action is delayed."),
+    1: ("The group may miss how its informality looks to people who expect clear roles and formal channels.",
+        "The group may miss ideas from people who wait to be asked before they speak up."),
+    2: ("The group may move faster than is prudent, and involve the people it needs later than would be wise.",
+        "The group may spend so long getting every detail settled in advance that action is seriously delayed."),
+    3: ("The group may miss how its plain speaking lands with people who expect more context first.",
+        "The group may miss disagreement that is never said out loud, and assume agreement where there is none."),
+    4: ("The group may move faster than is prudent, and forget the people it would be wise to consult or "
+        "involve sooner rather than later.",
+        "The group may spend so long building relationships that deadlines start to slip."),
 }
 ROW_ID = ["indep", "status", "risk", "direct", "task"]
 
@@ -263,10 +327,10 @@ def _team_script(people):
              {"text": "If you look at this team chart, two things stand out straight away. "
                       f"The team sits close together on {_names(list(config.DIMS[cluster_r]))}, toward {side}. "
                       "And on other dimensions, people are spread much further apart.", "show": "02_cluster"},
-             {"text": f"When a whole team leans toward {side}, it tends to "
+             {"text": f"When a whole team leans toward {side}, people are likely to "
                       f"{TEND[cluster_r][0 if avg < 50 else 1]}. "
-                      "What the group may all miss is how this looks to people outside the team, who may sit "
-                      "the other way.", "show": ""}]
+                      "That is not a problem in itself, but it helps to be aware of what the team may be missing. "
+                      f"{CLUSTER_MISS[cluster_r][0 if avg < 50 else 1]}", "show": ""}]
     for k, r in enumerate(wide):
         lo = min(people, key=lambda p: p["values"][r]); hi = max(people, key=lambda p: p["values"][r])
         fid = f"{k + 3:02d}_{ROW_ID[r]}"

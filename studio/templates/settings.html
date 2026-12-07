@@ -25,8 +25,8 @@
 </div>
 <div class="card">
   <h2>End screen</h2>
-  <p class="muted">Every video finishes on this image for 15 seconds. Upload "Descriptions of the GlobeSmart Dimensions.png".</p>
-  {% if has_desc %}<img src="{{ url_for('descriptions_png') }}" alt="End screen" style="max-width:420px;width:100%;border:1px solid var(--line);border-radius:8px;display:block;margin-bottom:12px">{% else %}<p><em>None uploaded yet, so videos end on the last chart frame.</em></p>{% endif %}
+  <p class="muted">Every video finishes on this image for 15 seconds. The app comes with "Descriptions of the GlobeSmart Dimensions"; upload an image here only to use a different one.</p>
+  {% if has_desc %}<img src="{{ url_for('descriptions_png') }}" alt="End screen" style="max-width:420px;width:100%;border:1px solid var(--line);border-radius:8px;display:block;margin-bottom:12px">{% else %}<p><em>Using the built-in "Descriptions of the GlobeSmart Dimensions".</em></p>{% endif %}
   <form method="post" enctype="multipart/form-data" class="row">
     <div><input type="file" name="descriptions" accept="image/png,image/jpeg"></div>
     <div><button class="btn primary">Upload</button> {% if has_desc %}<button class="btn danger" name="remove" value="1">Remove</button>{% endif %}</div>

@@ -1,0 +1,1010 @@
+{
+ "source": [
+  "GlobeSmart Profile Advice.xlsx",
+  "Profile Advice Comparisons.xlsx"
+ ],
+ "comparisons": [
+  {
+   "dim": 0,
+   "side": 0,
+   "pole": "Independent",
+   "topic": "General work with them",
+   "advice": "People who are independent will typically take individual initiative in most situations, for example, seeking clarification when objectives or processes are unclear, initiating conversation to build relationships with colleagues on the job, speaking up in meetings, offering opinions or feedback. This may not apply to all individualistic people or cultures, but is the case in many places."
+  },
+  {
+   "dim": 0,
+   "side": 0,
+   "pole": "Independent",
+   "topic": "Managing Meetings",
+   "advice": "People who are independent are likely to offer opinions, ask questions, and express disagreement during discussions; as facilitator, you may need to ensure that everyone who wants to provide input has an opportunity to do so."
+  },
+  {
+   "dim": 0,
+   "side": 0,
+   "pole": "Independent",
+   "topic": "Building Relationships",
+   "advice": "Take initiative to greet those who are independent, introduce yourself, and start conversations even if you have not yet been introduced. Express interest in learning about the other person, and reveal information about yourself through small talk. Keep in mind, however, that people who are independent may also place a high value on privacy. When getting to know them, refrain from asking too many questions about their private lives unless they offer information or ask you first."
+  },
+  {
+   "dim": 0,
+   "side": 1,
+   "pole": "Interdependent",
+   "topic": "Negotiating",
+   "advice": "With people who are interdependent, expect negotiations to take longer than they do for people who stress independence. Interdependent people often prefer a consensus-building form of decision-making, which requires time to consult with and get approval from their group, perhaps including people who are not present in the actual negotiation. On the other hand, execution of the decision may go quickly and smoothly because the details have been considered from multiple perspectives."
+  },
+  {
+   "dim": 0,
+   "side": 1,
+   "pole": "Interdependent",
+   "topic": "Managing Meetings",
+   "advice": "When working with people who are interdependent, keep in mind that meetings are often not where actual decisions are made. People who are interdependent may be more comfortable with a consensus-style decision-making that requires considerable time outside the meeting. The meeting may instead be a forum for the exchange of information, or an after-the-fact formality convened to confirm a decision that has already been made."
+  },
+  {
+   "dim": 0,
+   "side": 1,
+   "pole": "Interdependent",
+   "topic": "Building Relationships",
+   "advice": "When meeting people who are interdependent, avoid overemphasizing your accomplishments or credentials. Such behavior may be interpreted as immature or arrogant. Find a way to communicate your qualifications indirectly, through information that implies your experience, status, affiliations, and accomplishments. Arrange a formal introduction by someone who is respected and trusted by the people with whom you will be working."
+  },
+  {
+   "dim": 1,
+   "side": 0,
+   "pole": "Egalitarian",
+   "topic": "Persuading & Presenting",
+   "advice": "People who are egalitarian may expect more interactive presentations, with appropriate interruptions for questions or comments from attendees. Handling questions effectively is therefore an important skill in giving presentations."
+  },
+  {
+   "dim": 1,
+   "side": 0,
+   "pole": "Egalitarian",
+   "topic": "Building Relationships",
+   "advice": "Interactions among colleagues who are egalitarian may be characterized by less formality than among more status-oriented counterparts. Status differences may be downplayed — for example, calling one's superior by their first name may be common. Being overly formal may be seen as being unfriendly or unapproachable."
+  },
+  {
+   "dim": 1,
+   "side": 0,
+   "pole": "Egalitarian",
+   "topic": "Communicating Virtually",
+   "advice": "When having a virtual discussion or meeting with people who are egalitarian, you will likely be expected to respond to questions directly and move quickly from discussion to decisions. If you are quiet or reluctant to share your ideas, you may be perceived as having nothing to contribute, or your silence may be taken as unstated agreement."
+  },
+  {
+   "dim": 1,
+   "side": 1,
+   "pole": "Status",
+   "topic": "Negotiating",
+   "advice": "Expect a higher level of formality in negotiations with business associates who are status oriented. Send meeting agendas well in advance with the names and titles of those who will attend from your side so that the other party can identify the appropriate people to attend. They will generally want to match the status of the other team in order for discussion to go more smoothly."
+  },
+  {
+   "dim": 1,
+   "side": 1,
+   "pole": "Status",
+   "topic": "Building Relationships",
+   "advice": "This is especially important when first meeting people who are more status oriented than you. There is likely to be a higher level of formality expected (in dress, observance of protocol, etc.) when interacting with people of differing rank. When entertaining more status-oriented clients, for example, you may need to pay attention to seating arrangements as well as the quality of a restaurant, hotel, or transportation. An informal approach may be perceived as reflecting a lower degree of respect."
+  },
+  {
+   "dim": 1,
+   "side": 1,
+   "pole": "Status",
+   "topic": "Communicating Virtually",
+   "advice": "When meeting virtually with people who are status oriented, they may prefer to wait until a break in the meeting to comment or ask questions, especially if there are mixed hierarchical levels in the meeting or they don't know you well. Encourage people to speak up by periodically asking for questions and waiting longer for a response. It may also be helpful to initiate a private text chat with specific individuals who know you so that they can communicate with you one-on-one."
+  },
+  {
+   "dim": 2,
+   "side": 1,
+   "pole": "Certainty",
+   "topic": "Obtaining Information",
+   "advice": "People who are certainty oriented may be hesitant to provide information to you without knowing exactly why you want it, how it will be used, and whom you are going to share it with. By offering this kind of background explanation and reassurance, you are likely to be more successful in facilitating the process of information exchange."
+  },
+  {
+   "dim": 2,
+   "side": 1,
+   "pole": "Certainty",
+   "topic": "Managing Meetings",
+   "advice": "People who are certainty oriented may want to prepare thoroughly before the meeting. Advance distribution of relevant data and information and one-on-one discussions with key individuals will help certainty-oriented meeting participants to become comfortable with new ideas."
+  },
+  {
+   "dim": 2,
+   "side": 1,
+   "pole": "Certainty",
+   "topic": "Building Relationships",
+   "advice": "If charged with making changes that involve certainty-oriented colleagues, listen well and demonstrate an interest in learning about the local situation before taking action. Foreign businesspeople who come into a situation and make quick changes are sometimes viewed as shortsighted or arrogant, and are not likely to gain cooperation. Moving ahead too quickly on a project, not putting a structured process in place, or making frequent changes in direction can all damage your credibility and lead to the perception that you are disorganized and a partnership with you would be overly \"risky.\""
+  },
+  {
+   "dim": 2,
+   "side": 0,
+   "pole": "Risk",
+   "topic": "Negotiating",
+   "advice": "Decisions are generally made quickly by people who are risk oriented. They tend to prefer to move fairly rapidly with an emphasis on getting the input of key stakeholders, rather than the entire group."
+  },
+  {
+   "dim": 2,
+   "side": 0,
+   "pole": "Risk",
+   "topic": "Managing Meetings",
+   "advice": "People who are risk oriented may make comments just to test ideas, without having a fully formulated proposal in mind. By hearing the reactions of others in the discussion, they get a better sense of whether and how to develop the idea. If the purpose of the meeting is to generate ideas, brainstorming may be an effective way for the facilitator to organize the discussion."
+  },
+  {
+   "dim": 2,
+   "side": 0,
+   "pole": "Risk",
+   "topic": "Building Relationships",
+   "advice": "To build credibility with people who are risk oriented, you may need to take action on relatively little information. Risk-oriented people generally respect those who make an effort to try something, even if it is not guaranteed to work. They tend to be somewhat comfortable with failed attempts as long as they are used as learning experiences. If you wait too long or consult with too many people before taking action, it may appear that you are indecisive or stalling."
+  },
+  {
+   "dim": 3,
+   "side": 0,
+   "pole": "Direct",
+   "topic": "General Advice",
+   "advice": "People who are direct may project confidence through a firm handshake, upright but relaxed posture, pleasant facial expression, and good eye contact (at least five seconds). If you avoid eye contact, or your eye contact is too brief, your behavior may be interpreted as being evasive and you may be seen as lacking in self-confidence. Speak with sufficient volume and make positive (but not excessively flattering) comments."
+  },
+  {
+   "dim": 3,
+   "side": 0,
+   "pole": "Direct",
+   "topic": "Feedback",
+   "advice": "Feedback to those who are direct in their style should be specific, timely, and supported with concrete examples. Negative feedback should be balanced with positive feedback, but not necessarily in the same feedback session in order to avoid confusion over what the message is. Negative (constructive) feedback should be delivered unemotionally and framed as problem solving or performance improvement, rather than as criticism."
+  },
+  {
+   "dim": 3,
+   "side": 0,
+   "pole": "Direct",
+   "topic": "Information Sharing",
+   "advice": "People who are direct may not respond to indirect hints, and will seldom give you more information than you ask for, so you need to be very specific and explicit about what you need to know."
+  },
+  {
+   "dim": 3,
+   "side": 1,
+   "pole": "Indirect",
+   "topic": "Meetings",
+   "advice": "When working with people who are indirect, misunderstandings may occur if you assume that something committed to in a teleconference or meeting is truly an agreement among all concerned. It is important to follow up after the meeting to clarify that your understanding is the same as theirs."
+  },
+  {
+   "dim": 3,
+   "side": 1,
+   "pole": "Indirect",
+   "topic": "Persuading",
+   "advice": "Some people who have an indirect communication style may not express their objections or raise questions directly. Presenters should monitor posture, facial expressions, side conversations, and other body language in order to judge whether their ideas are being accepted or resisted by the audience. If resistance is detected, it may be necessary to follow up with participants individually to learn why."
+  },
+  {
+   "dim": 3,
+   "side": 1,
+   "pole": "Indirect",
+   "topic": "Negotiating",
+   "advice": "When working with people who are indirect, try to avoid saying \"no\" immediately. Even if it is impossible to fulfill the other person's request, acknowledge the importance of the request and demonstrate a desire to help. Frame a negative response in a positive way to demonstrate the desire to cooperate even if one is unable to do so. Conversely, recognize that people who are indirect may avoid giving a clear negative response. Be careful how you interpret responses that seem affirmative in nature – they may not signal agreement or commitment, merely acknowledgment."
+  },
+  {
+   "dim": 4,
+   "side": 0,
+   "pole": "Task",
+   "topic": "Meetings",
+   "advice": "In general, people who are task-oriented may prefer to keep small talk and pleasantries to a minimum in order to move quickly into a discussion of business. This should not be seen as a lack of interest in building relationships, but as a concern for efficiency and making the best use of the participants’ time during the meeting."
+  },
+  {
+   "dim": 4,
+   "side": 0,
+   "pole": "Task",
+   "topic": "Building Relationships",
+   "advice": "The ability to complete projects efficiently and demonstrate quick results is important in establishing credibility with people who are task oriented. Make an effort to get to know coworkers quickly on the job in order to facilitate productive working relationships. Task-oriented people may see relationships as a byproduct of successful collaboration. If you wait to engage with others until you have established a relationship, or if you spend too much time at the outset trying to build relationships without showing how you can contribute, you may lose future opportunities."
+  },
+  {
+   "dim": 4,
+   "side": 0,
+   "pole": "Task",
+   "topic": "Persuading",
+   "advice": "People who are results or task oriented tend to expect clear action steps at the end of a presentation. They may require less background information, but are likely to want to know the immediate benefits and potential short-term consequences of what you are proposing."
+  },
+  {
+   "dim": 4,
+   "side": 1,
+   "pole": "Relationship",
+   "topic": "Managing Meetings",
+   "advice": "For people who are relationship oriented, taking time for small talk — inquiring about others' health, discussing current events that may be impacting them, and sharing information about mutual acquaintances — is an important part of maintaining relationships and it is best to allow sufficient time for this at the beginning of the meeting as well as during breaks. Be flexible about the agenda."
+  },
+  {
+   "dim": 4,
+   "side": 1,
+   "pole": "Relationship",
+   "topic": "Obtaining Information",
+   "advice": "With those who are relationship oriented, the quality and depth of your relationships tends to directly determine the quality and flow of information to which you have access. Take the time to share \"nice-to-know\" information with these colleagues, as they are likely to see the information exchange as an opportunity for reciprocity that strengthens a relationship."
+  },
+  {
+   "dim": 4,
+   "side": 1,
+   "pole": "Relationship",
+   "topic": "Giving Feedback",
+   "advice": "People who are relationship oriented may be reluctant to provide direct, unedited feedback, particularly when it involves critical observations. They might choose to offer such feedback through a third party who has a close enough relationship with the recipient to deliver the message tactfully. When you need to deliver feedback to a colleague who is relationship oriented, ask others who share the same cultural background as that person for their advice on how to best convey your message. Building strong personal relationships usually helps to minimize the danger that critical feedback will be misinterpreted."
+  }
+ ],
+ "general": [
+  {
+   "dim": 4,
+   "side": 1,
+   "advice": "Expect potential business partners who are more relationship oriented than you to collect extensive information about you and your organization and to examine your past track record. They may want to get to know you in a variety of business and social contexts, and may be slow in opening up about their real problems and challenges until trust and credibility are established. Socializing away from the workplace allows for the development of trusting relationships that may make colleagues more receptive to your ideas, proposals, etc. Engage in after-hours socializing and look for ways to provide your counterparts with information and insights into your background that will help to set them at ease. Keep in mind that while socializing away from the workplace is an important form of business entertainment, it may not be customary in some cultures to discuss business during this time."
+  },
+  {
+   "dim": 2,
+   "side": 1,
+   "advice": "If charged with making important changes that involve people who are more certainty oriented than you, listen well and demonstrate an interest in learning about the local situation before taking action. Moving ahead too quickly on a project, not putting a structured process in place, or making frequent changes in direction can all damage your credibility and lead to the perception that you are disorganized and a partnership with you would be overly \"risky.\""
+  },
+  {
+   "dim": 4,
+   "side": 0,
+   "advice": "The ability to complete projects efficiently and demonstrate results is likely to be important in establishing credibility with people who are more task oriented than you. Make an effort to get to know coworkers on the job in order to facilitate productive working relationships. People who are more task-oriented than you may see relationships as a byproduct of successful collaboration. If you wait to engage with others until you have established a relationship, or if you spend too much time at the outset trying to build relationships without showing how you can contribute, you may lose future opportunities."
+  },
+  {
+   "dim": 2,
+   "side": 0,
+   "advice": "To build credibility with people who are more risk oriented than you, you may need to take action on relatively little information. Risk-oriented people generally respect those who make an effort to try something, even if it is not guaranteed to work. They tend to be somewhat comfortable with failed attempts as long as they are used as learning experiences. If you wait too long or consult with too many people before taking action, it may appear that you are indecisive or stalling."
+  },
+  {
+   "dim": 1,
+   "side": 0,
+   "advice": "Interactions among colleagues who are more egalitarian than you but of different levels of status may be characterized by less formality than among more status-oriented counterparts. Status differences may be downplayed — for example, calling one's superior by his or her first name may be common. Being overly formal may be seen as being unfriendly or unapproachable."
+  },
+  {
+   "dim": 4,
+   "side": 0,
+   "advice": "People who are more task oriented than you may maintain a clear separation between business and personal time. They may prefer to build relationships during business hours, in or near the office, if possible. Do not expect too much socializing outside of work. The \"business lunch\" may be the preferred form of business entertaining rather than long, leisurely evening meals."
+  },
+  {
+   "dim": 4,
+   "side": 1,
+   "advice": "People who are more relationship oriented than you tend to pay attention to others' networks of relationships in addition to their ideas. They will appreciate a process that takes into consideration one's personal network and allows time and opportunities for relationship and rapport-building."
+  },
+  {
+   "dim": 4,
+   "side": 1,
+   "advice": "When communicating with people who are more relationship oriented than you, always try to use the first part of any communication — written or verbal, phone calls or face-to-face — as a chance to build the relationship by inquiring about the person you are talking to and asking about mutual acquaintances. Always think about who in your relationship network might have a connection to someone in their network, even if it is a distant one."
+  },
+  {
+   "dim": 3,
+   "side": 1,
+   "advice": "When entertaining people who are more indirect than you, it may be necessary for you to repeat an invitation or an offer of food or drink two or more times before it is accepted. In some cultures, hesitation can be a sign of good manners, and repetition is a sign of sincerity."
+  },
+  {
+   "dim": 3,
+   "side": 1,
+   "advice": "An approach that is too direct may be interpreted as overly aggressive or challenging when communicating with people who are more indirect than you. It may be advisable to modify your style, for example, by avoiding eye contact that is too direct or prolonged."
+  },
+  {
+   "dim": 1,
+   "side": 1,
+   "advice": "This is especially important when first meeting people who are more status oriented than you. There is likely to be a higher level of formality expected (in dress, observance of protocol, etc.) when interacting with people of differing rank. When entertaining more status-oriented clients, for example, you may need to pay attention to seating arrangements as well as the quality of a restaurant, hotel, or transportation. An informal approach may be perceived as reflecting a lower degree of respect."
+  },
+  {
+   "dim": 0,
+   "side": 1,
+   "advice": "When meeting people who are more interdependent than you, avoid overemphasizing your accomplishments or credentials. Such behavior may be interpreted as immature or arrogant. Find a way to communicate your qualifications indirectly, through information that implies your experience, status, affiliations, and accomplishments. Arrange a formal introduction by someone who is respected and trusted by the people with whom you will be working."
+  },
+  {
+   "dim": 3,
+   "side": 0,
+   "advice": "People who are more direct than you may project confidence through a firm handshake, upright but relaxed posture, pleasant facial expression, and good eye contact (at least five seconds). If you avoid eye contact, or your eye contact is too brief, your behavior may be interpreted as being evasive and you may be seen as lacking in self-confidence. Speak with sufficient volume and make positive (but not excessively flattering) comments."
+  },
+  {
+   "dim": 1,
+   "side": 0,
+   "advice": "Regardless of whether a person is a janitor, receptionist, or CEO, people who are more egalitarian than you may feel that everyone deserves to be treated equally, at least in terms of how they are greeted and addressed. If you do not greet others as if they were equal to yourself, you may not be respected — either by people of lower or higher status than you."
+  },
+  {
+   "dim": 0,
+   "side": 0,
+   "advice": "Take initiative to greet those who are more independent than you, introduce yourself, and start conversations even if you have not yet been introduced. Express interest in learning about the other person, and reveal information about yourself through small talk. Keep in mind, however, that people who are more independent than you may also place a high value on privacy. When getting to know them, refrain from asking too many questions about their private lives unless they offer information or ask you first."
+  },
+  {
+   "dim": 0,
+   "side": 0,
+   "advice": "When building relationships with those who are more independent than you, let them know about your track record by making reference to your experience and expertise in appropriate contexts. Do not go overboard — boasting and name-dropping are not appreciated — however being too humble may be interpreted as a sign of low self-esteem."
+  },
+  {
+   "dim": 4,
+   "side": "middle",
+   "advice": "For those toward the middle of the task-relationship dimension, consider the amount of time needed to build a relationship. Some people will want to get to know you in a variety of business and social contexts before opening up about important matters; for others, the expectations for time needed to spend on relationship-building will be much shorter."
+  },
+  {
+   "dim": 3,
+   "side": "middle",
+   "advice": "When first meeting someone who is toward the middle of the direct-indirect dimension, consider how direct and assertive your words and body language should be. For some, a firm handshake and direct eye contact, for example, is appropriate; for others this may not be the case."
+  },
+  {
+   "dim": 2,
+   "side": "middle",
+   "advice": "When building relationships with people who fall towards the middle of the risk-certainty dimension, it will be wise to take the time to listen carefully and learn about a situation, but also not be afraid to take decisive action when you feel it is appropriate. These colleagues are likely to expect some background research but also clear action plans."
+  },
+  {
+   "dim": 1,
+   "side": "middle",
+   "advice": "When building relationships with people who fall toward the middle of the egalitarianism-status dimension, consider your counterparts' expectations about formality. Sometimes it will be appropriate to dress more formally and observe strict protocol, while other times being overly formal can come across as being aloof."
+  },
+  {
+   "dim": 0,
+   "side": "middle",
+   "advice": "People who fall toward the middle of the independent-interdependent dimension may in some cases feel it is appropriate to communicate their credentials and expertise themselves, while in other situations they may feel it is more appropriate to do so indirectly, for example, through an introduction from a third party or a short written bio."
+  },
+  {
+   "dim": 4,
+   "side": 1,
+   "advice": "When communicating virtually with people who are more relationship oriented than you, it is advisable to use a \"higher context\" communication technology, such as a web meeting, video-conference, or telephone to support email communication. These communication modes can enhance the relationship-building process. Once a relationship has been established, it will be easier to rely on a lower context technology such as email. Other informal modes, such as private one-to-one calls, follow-up emails, text chats, and periodic face-to-face meetings are also key to success with people who are relationship oriented."
+  },
+  {
+   "dim": 3,
+   "side": 1,
+   "advice": "Recognize that sometimes people who are more indirect than you will avoid giving an immediate or clear negative response even if their intended response is \"no.\" Be careful how you interpret responses that seem affirmative in nature — they may not signal agreement or commitment, but rather simply acknowledgment that the other person hears what you have said. Follow up in an informal setting, through a private channel, or via a trusted intermediary to ask for clarification if necessary. (If those you are communicating with are also egalitarian or task oriented, however, they may give negative responses more readily.)"
+  },
+  {
+   "dim": 4,
+   "side": 1,
+   "advice": "With new acquaintances who are more relationship oriented than you, always try to use the first part of any communication — written or verbal — as a chance to build the relationship. Show a personal interest by inquiring about the person you are talking to: their health, current events that may be impacting them, mutual acquaintances you may have, etc. It may be considered disrespectful to jump to a discussion of business before engaging in some kind of relationship-building conversation. When contacting someone you have never met before, it is always a good idea to mention a mutual acquaintance, or the person who referred you, in addition to explaining who you are, what you need, why you need it, and when you need it."
+  },
+  {
+   "dim": 2,
+   "side": 1,
+   "advice": "People who are more certainty oriented than you are likely to want extensive background and contextual information. (This may be less important if they are also direct and task oriented.) Face-to-face communication provides the most context in terms of nonverbal and verbal cues, therefore a face-to-face meeting may be preferred over a telephone or virtual meeting. A virtual meeting can be improved, however, by providing advance information, a structured agenda, and a well-defined process that makes expected outcomes clear. Using clear graphics and shared web-based documents is another useful way to enrich the context of a virtual meeting for certainty-oriented people. Email, while it does not provide much context, has the advantage of allowing a time interval between messages. This creates an opportunity to think through the message that has been received and plan the response, to consult with others, and to review relevant information or data."
+  },
+  {
+   "dim": 1,
+   "side": 1,
+   "advice": "When meeting virtually with people who are more status oriented than you, they may prefer to wait until a break in the meeting to ask questions, especially if there are mixed levels of hierarchy in the meeting or they don't know you well. You can encourage people to speak up by periodically asking if there are any questions and then waiting longer for a response. It may also be helpful to initiate a private text chat with specific individuals who know you so that they can communicate with you one-on-one. (If the people you are meeting with are also task or risk oriented, however, they may be more forthright and direct, regardless of who else is in the meeting.)"
+  },
+  {
+   "dim": 4,
+   "side": 0,
+   "advice": "Getting to the main point quickly will show respect when communicating with people who are more task oriented than you. Email and voicemail messages should be concise, with the purpose of the call stated as soon as you identify yourself. Include a timeframe in which you would like a response, and always close with thanks. (Note that if the people you are communicating with are also certainty oriented, you will want to also provide some background context.)"
+  },
+  {
+   "dim": 3,
+   "side": 0,
+   "advice": "Be explicit – but tactful – when critiquing the ideas of people who are more direct than you. Ambiguous answers and vague responses will not be seen as helpful, especially on conference calls or in an email. If you need more time before you can respond to something, clearly explain how much time you will need and why. (If your direct counterparts also happen to be relationship or certainty oriented, you will want to carefully consider where and when you provide feedback.)"
+  },
+  {
+   "dim": 4,
+   "side": 0,
+   "advice": "People who are more task oriented than you are not likely to spend much time on initial small talk or socializing. If you spend too much time on relationship-building topics such as family, personal interests, or mutual acquaintances, they may grow impatient and feel you are not respecting their time. (If they are also status or certainty oriented however, this may not be the case.)"
+  },
+  {
+   "dim": 2,
+   "side": 0,
+   "advice": "When communicating with trusted peers who are more risk oriented than you, don't spend too much time providing extensive detailed background about what you are communicating; it may be perceived as unnecessary and inefficient. If the relationship is not well established, however, your time might be better spent getting to know each other further before moving into specific business topics."
+  },
+  {
+   "dim": 1,
+   "side": 0,
+   "advice": "When meeting virtually or face-to-face with people who are more egalitarian than you, you will likely be expected to respond to questions directly and move quickly from discussion to decisions. If you are quiet or reluctant to share your ideas, you may be perceived as having nothing to contribute, or your silence may be taken as unstated agreement. (If your counterparts also happen to be indirect, however, this is less likely to be the case.)"
+  },
+  {
+   "dim": 4,
+   "side": "middle",
+   "advice": "Those who fall toward the middle of the task-relationship dimension are likely to want some opportunities to build relationships during web meetings or phone calls with colleagues, but typically do not expect it to be extensive. Allowing a few minutes at the beginning of a call for small talk may be sufficient."
+  },
+  {
+   "dim": 3,
+   "side": "middle",
+   "advice": "People who fall toward the middle of the direct-indirect dimension may or may not say \"no\" when they disagree with something. Pay close attention to make sure you actually have agreement before assuming you do."
+  },
+  {
+   "dim": 2,
+   "side": "middle",
+   "advice": "Think about the amount of background and contextual information you may need to provide to those who fall toward the middle of the risk-certainty dimension; consider that some will want more, and some will need less."
+  },
+  {
+   "dim": 1,
+   "side": "middle",
+   "advice": "People who fall toward the middle of the egalitarianism-status dimension may in some cases feel comfortable asking questions in the moment, and in others they may prefer to wait until a break to make a comment or ask a question. Build breaks into a meeting or phone call even if you do not end up needing them."
+  },
+  {
+   "dim": 1,
+   "side": 1,
+   "advice": "When working with people who are more status oriented than you, it is important to be aware of the relative rank of the individuals you are dealing with, as these considerations dictate appropriate behavior. It is often customary for behavior to be more situational — adjusted depending on the relative rank or status of those present. Such changes in behavior are considered appropriate and a sign of social maturity. (This tendency may be minimized, however, if they are also independent.)"
+  },
+  {
+   "dim": 0,
+   "side": 1,
+   "advice": "People who are more interdependent than you tend to appreciate formality and protocol. It will be best to provide and follow standardized guidelines, for example, shared procedures for problem solving and escalation of issues, standard meeting processes, written reporting formats, and teleconferencing guidelines. (If they are also egalitarian however, they may be more flexible and less formal in their approach.)"
+  },
+  {
+   "dim": 4,
+   "side": 0,
+   "advice": "People who are more task oriented than you generally expect to build relationships with coworkers by collaborating on a project. They value relationships, but don't feel the need to have an established relationship prior to working on a project together. The end results are more of a priority than the development of relationships."
+  },
+  {
+   "dim": 1,
+   "side": 0,
+   "advice": "People who are more egalitarian than you are typically flexible regarding roles and attitudes about appropriate behavior for people in those roles; more willing to make exceptions and \"bend rules\"; and are often more willing to challenge the opinions of those in power. (This tendency may be minimized, however, if they are also interdependent.)"
+  },
+  {
+   "dim": 3,
+   "side": 1,
+   "advice": "People who are more indirect than you will generally pay attention to how something is said as well as what is said. It is crucial to listen carefully and be observant. Nonverbal cues and what is left unsaid can be as important — and sometimes more important — than what is said."
+  },
+  {
+   "dim": 2,
+   "side": 0,
+   "advice": "People who are more risk oriented than you typically expect change to occur quickly; they are willing to take informed risks and are comfortable with last-minute changes. Focus on solutions and future benefits rather than historical background. Expect fewer rules, guidelines, and directions."
+  },
+  {
+   "dim": 3,
+   "side": 0,
+   "advice": "People who are more direct than you typically get to the point quickly, and are explicit in their verbal and written communication styles. State conclusions, benefits, and implications explicitly. Do not rely on implied messages or subtle communication as direct communicators may not fully understand the meaning."
+  },
+  {
+   "dim": 2,
+   "side": 1,
+   "advice": "People who are more certainty oriented than you will generally prefer a process of careful deliberation when considering a change or a new initiative. The expectation is that you will provide detailed information that helps others see the thoroughness of your thought process. Search out organizational allies, past precedents, and supporting data."
+  },
+  {
+   "dim": 0,
+   "side": 0,
+   "advice": "People who are more independent than you will typically take individual initiative in most situations, for example, seeking clarification when objectives or processes are unclear, initiating conversation to build relationships with colleagues on the job, speaking up in meetings, offering opinions or feedback. This may not apply to all individualistic people or cultures, but is the case in many places."
+  },
+  {
+   "dim": 4,
+   "side": "middle",
+   "advice": "People who fall toward the middle of the task-relationship dimension may in some situations prefer to develop relationships while working on tasks together, while in others they may prefer to build relationships prior to working with others."
+  },
+  {
+   "dim": 3,
+   "side": "middle",
+   "advice": "People who fall toward the middle of the direct-indirect dimension may strike a balance between explicit and implicit communication. They may emphasize both what is said, and how something is said (including gestures, tone of voice, and the setting in which the communication is taking place)."
+  },
+  {
+   "dim": 2,
+   "side": "middle",
+   "advice": "People who fall toward the middle of the risk-certainty dimension may have differing attitudes toward change. In some situations, they may be willing to take informed risks and make last-minute changes, while in others they may prefer a process of careful deliberation."
+  },
+  {
+   "dim": 1,
+   "side": "middle",
+   "advice": "When working with those toward the middle of the egalitarianism-status dimension, consider that in some situations they may prefer flexibility around role definitions and what is considered \"appropriate\" behavior in those roles. In other situations they may want clear role definitions, with appropriate behavior determined by relative rank and status."
+  },
+  {
+   "dim": 0,
+   "side": "middle",
+   "advice": "When engaging with people who fall toward the middle of the independent-interdependent dimension, consider whether more value should be placed on the individual or the group to which they belong. Some will not feel a need to conform to social norms, while others will have a greater appreciation of formality and protocol."
+  },
+  {
+   "dim": 4,
+   "side": 1,
+   "advice": "If you are in a conflict with someone who is more relationship oriented than you, consider offering an apology even if you do not feel you are at fault. A sincere apology is likely to be seen as an expression of concern for the other's feelings more than an admission of guilt or responsibility; a logical approach such as offering explanations in a conflict situation can sometimes only make the conflict worse. It may be better to listen, apologize, and accept criticism even if you feel it is unjustified."
+  },
+  {
+   "dim": 4,
+   "side": 1,
+   "advice": "People who are more relationship oriented than you may prefer not to offer direct, unedited feedback, particularly when it involves critical observations. Instead, they might choose to offer such feedback through a third party who has a close enough relationship with the recipient to deliver the message tactfully. (This will generally be the case unless the person is also independent or risk oriented.) When you need to deliver feedback to a colleague who is more relationship oriented than you, ask others who know that person for their advice on how to best convey your message. Building strong personal relationships usually helps to minimize the danger that critical feedback will be misinterpreted."
+  },
+  {
+   "dim": 3,
+   "side": 1,
+   "advice": "When giving feedback to someone who is more indirect than you, especially if you do not know them well, it will be wise to consider a range of approaches that are indirect, for example: - Give feedback that is periodic or phased over time on a number of different occasions. - Consider offering feedback through a third party who has a close enough relationship with the feedback recipient so that the feedback is less likely to be taken as a personal attack. - Begin indirectly by making an observation or asking a question. If the receiver's response to this opening appears to be open and positive, then you can probably proceed and have a constructive conversation; if not, you can stop and try a different approach. - Consider giving feedback in an informal setting such as a bar or cafe, restaurant, or golf course. - (These options, however, may be less effective if the person is also independent or risk oriented.)"
+  },
+  {
+   "dim": 4,
+   "side": 0,
+   "advice": "In a conflict situation with someone who is more task oriented than you, repeat back to them what you are hearing in order to confirm what you think you have heard, and to demonstrate that you are listening. It is likely to be counterproductive to remain silent or to avoid eye contact, as these nonverbal messages could be misinterpreted by a task-oriented person. Ask questions to clarify the other person's perspective, and after listening, explain your understanding of the situation."
+  },
+  {
+   "dim": 2,
+   "side": 0,
+   "advice": "People who are more risk oriented than you may prefer to provide feedback directly, and they will generally offer both negative and positive comments. (This will generally be the case unless the person is also relationship oriented or indirect.) Negative comments are not meant to be taken personally; rather they are meant to provide areas for improvement so that tasks or projects can be completed more efficiently. Feedback should focus on specific issues, and be about the performance, not the person. Provide an opportunity for input from the person receiving the feedback, and solicit ideas for next steps to address any performance issues and confirm expectations."
+  },
+  {
+   "dim": 0,
+   "side": 0,
+   "advice": "When giving positive feedback to someone who is more independent than you, express your appreciation to them privately. Individual recognition may be an important motivator, so if they are doing good work, do not hesitate to praise them. Likewise, if the feedback you are conveying is that they are doing poorly and need to improve, do it directly, in a one-on-one situation. (If the person is also indirect or relationship oriented, however, you may want to consider other options for providing feedback.)"
+  },
+  {
+   "dim": 1,
+   "side": 1,
+   "advice": "In some cases you may find individuals who are more status oriented than you to be very direct in giving feedback to subordinates. They may also feel that it is inappropriate to give feedback \"upwards\" (i.e. for those lower in the hierarchy to give feedback to those higher in the hierarchy)."
+  },
+  {
+   "dim": 0,
+   "side": 1,
+   "advice": "Someone who is more interdependent than you and does not know you well may assume that any positive remarks you offer that balance more critical comments are meaningless, and that your true intent is to convey a message that is even more serious than what you stated. A feedback session intended to be \"constructive\" can thus lead to disappointment, loss of confidence, and withdrawal. Choose your words carefully."
+  },
+  {
+   "dim": 3,
+   "side": 0,
+   "advice": "Feedback to those who are more direct than you in their style should be specific, timely, and supported with concrete examples. Negative feedback should be balanced with positive feedback, but not necessarily in the same feedback session in order to avoid confusion over what the message is. Negative (constructive) feedback should be delivered unemotionally and framed as problem solving or performance improvement, rather than as criticism."
+  },
+  {
+   "dim": 1,
+   "side": 0,
+   "advice": "People who are more egalitarian than you may be accustomed to feedback being given to peers and superiors as well as subordinates. Asking peers and employees for feedback is often a good way to open channels of communication and make others more receptive to receiving feedback from you."
+  },
+  {
+   "dim": 1,
+   "side": 0,
+   "advice": "When giving feedback to people who are more egalitarian than you, give them an opportunity to explain their perspective. Elicit possible next steps or solutions from them, and agree on specific objectives and a plan of action to address the developmental areas."
+  },
+  {
+   "dim": 2,
+   "side": "middle",
+   "advice": "Some people who fall towards the middle of the risk-certainty dimension will appreciate hearing spontaneous comments about their areas for improvement; others will prefer to have ample time to prepare and get as much input as possible prior to receiving feedback. Take the time to learn the preferred styles of the people you work with."
+  },
+  {
+   "dim": 4,
+   "side": "middle",
+   "advice": "If you find yourself in a conflict situation with those who fall towards the middle of the task-relationship dimension, it is always a good idea to demonstrate that you are listening. In addition, offering a sincere apology will be helpful to some even if you do not feel you are at fault. Listening, apologizing, and accepting criticism can be an effective way for the relationship to move forward."
+  },
+  {
+   "dim": 3,
+   "side": "middle",
+   "advice": "Consider your process for delivering feedback to people who fall near the middle of the direct-indirect dimension. Some will expect constructive feedback that is specific and timely. Others, however, may prefer to receive constructive feedback through third parties who they know and trust, or in informal settings such as a bar, cafe, or restaurant. Try to make time to find out what will work best."
+  },
+  {
+   "dim": 1,
+   "side": "middle",
+   "advice": "When giving feedback with those who lie towards the middle of the egalitarianism-status dimension, consider that some may be accustomed to asking peers and employees for feedback, while others may feel that it is inappropriate to give feedback \"upwards\" (i.e., for those lower in the hierarchy to give feedback to those higher up). Try to get input from your colleagues and create a process that everyone can be comfortable with."
+  },
+  {
+   "dim": 0,
+   "side": "middle",
+   "advice": "When giving feedback to those who fall towards the middle of the independent-interdependent dimension, some will expect explicit feedback that includes both positive and negative (\"constructive\") comments; others, however, may assume that any positive remarks you offer are meaningless, and that your true intent is to convey a message that is more serious than what you stated. Choose your words carefully."
+  },
+  {
+   "dim": 2,
+   "side": 1,
+   "advice": "People who are more certainty oriented than you may prefer to follow and further perfect existing work processes rather than initiate new ones. Superiors may be expected to make most decisions, although employees will appreciate the opportunity to give input. (If they are both certainty oriented and independent however, they may be more more likely to take action on their own.)"
+  },
+  {
+   "dim": 1,
+   "side": 1,
+   "advice": "When leading a team that is more status oriented than you, it will be helpful to lead by example and model the kind of professional behavior that you expect from your employees. While it may be important to spend time with team members to develop close personal relationships, a manager who is overly friendly may lose the respect of his or her team."
+  },
+  {
+   "dim": 3,
+   "side": 0,
+   "advice": "If your team members are more direct than you, they may openly express disagreement with you. You should not interpret this as insubordination, but rather as an attempt to influence a decision through giving input. Once a decision is made, if an employee still disagrees, he or she may \"disagree but commit\" to the decision."
+  },
+  {
+   "dim": 0,
+   "side": 0,
+   "advice": "People who are more independent than you will likely want to be empowered to take action and make decisions in certain situations without necessarily getting management approval first. (This will generally be the case unless they are also certainty oriented.)"
+  },
+  {
+   "dim": 3,
+   "side": 1,
+   "advice": "People who are more indirect than you may not express their disagreement openly, but rather demonstrate it indirectly. It is best to build a wide network and utilize informal channels in order to understand what people are really feeling in the organization."
+  },
+  {
+   "dim": 2,
+   "side": 1,
+   "advice": "If you want to empower people who are more certainty oriented than you to make their own decisions, make sure that you first demonstrate an understanding of the status quo. Clearly communicate what needs to change and why. It will be wise to spend significant time promoting and explaining the change, and structure it to reduce as much risk as possible. Try to avoid last-minute changes."
+  },
+  {
+   "dim": 0,
+   "side": 1,
+   "advice": "People who are more interdependent than you may expect systematic, in-depth training and consistent coaching by managers — i.e., much more guidance and structure than those who are more individualistic. Some employees may expect managers to initiate the next steps in their career development."
+  },
+  {
+   "dim": 0,
+   "side": 1,
+   "advice": "People who are more interdependent than you may work best in a collaborative environment with strong support from a manager. They tend to work well in groups and will generally strive toward consensus-driven solutions."
+  },
+  {
+   "dim": 4,
+   "side": 1,
+   "advice": "When working with people who are more relationship oriented than you, the ability to build rapport and establish a pleasant working environment may be as important as, if not more important than, other technical or management skills. Some employees will be motivated by how they feel about key relationships more than any other factor."
+  },
+  {
+   "dim": 0,
+   "side": 0,
+   "advice": "Employees who are more independent than you may take the initiative to seek training and development to pursue their own career paths. Conversely, managers may have the same expectation, and view those who don't seek training opportunities as \"lacking initiative.\""
+  },
+  {
+   "dim": 2,
+   "side": 0,
+   "advice": "People who are more risk oriented than you are generally eager to try new approaches and procedures in order to improve results."
+  },
+  {
+   "dim": 1,
+   "side": 0,
+   "advice": "When managing people who are more egalitarian than you, be clear and explicit in explaining new initiatives and directions; they will want to understand why they are doing something and won't want to be told to do it without an explanation."
+  },
+  {
+   "dim": 1,
+   "side": 0,
+   "advice": "When working with people who are more egalitarian than you, it is important not to set yourself apart from others in the organization; engage with individuals at all levels and be willing to \"roll up your sleeves\" and take part in any company endeavor, whether it is social or business-related."
+  },
+  {
+   "dim": 1,
+   "side": "middle",
+   "advice": "When managing people who fall towards the center of the egalitarianism-status dimension, understand that some will expect you to be closely engaged and be willing to \"roll up your sleeves,\" while others may feel the appropriate stance for the manager is to maintain some distance and not become too close with employees."
+  },
+  {
+   "dim": 1,
+   "side": "middle",
+   "advice": "When managing people who fall towards the center of the egalitarianism-status dimension, do not assume you know how much — or how little — freedom to give them to determine how to execute their tasks. Some may want more freedom, while others may appreciate more direction from management."
+  },
+  {
+   "dim": 4,
+   "side": "middle",
+   "advice": "Some people who fall towards the center of the task-relationship dimension may expect a manager to have the best technical expertise and skills for the job, while others may prize a manager's ability to establish a pleasant working environment over their technical skills."
+  },
+  {
+   "dim": 3,
+   "side": "middle",
+   "advice": "Some people who fall towards the center of the direct-indirect dimension may openly express disagreement with their superiors in an attempt to influence a decision, while others are more likely to express their disagreement in subtle ways. Be prepared for both."
+  },
+  {
+   "dim": 2,
+   "side": "middle",
+   "advice": "When managing people who fall towards the center of the risk-certainty dimension, keep in mind that some may expect flexibility, limited emphasis on policies and procedures, and a certain amount of decision-making authority, while others will prefer to follow existing work processes and will look to their superiors to make most decisions."
+  },
+  {
+   "dim": 0,
+   "side": "middle",
+   "advice": "People who fall towards the center of the independent-interdependent dimension may or may not feel empowered to take action and make decisions. Similarly, they may or may not take initiative for training and development to pursue their own career paths. Take the time to learn more before assuming how much — or how little — guidance and direction from management may be needed."
+  },
+  {
+   "dim": 1,
+   "side": 1,
+   "advice": "If the meeting includes mixed levels of the organization, people who are more status oriented than you may be hesitant to speak up in front of the group. (This may be the case even if the person is otherwise a direct communicator.) You may need to give opportunities, possibly before or after the meeting, for people to ask questions and give their input. It can also be useful to build in breaks in your meetings where you make yourself available to talk with people informally; they may be more comfortable asking questions and responding to your questions one-on-one rather than in a larger group setting."
+  },
+  {
+   "dim": 3,
+   "side": 0,
+   "advice": "People who have a more direct communication style than you may be comfortable raising objections to test the strength of an idea (unless they are also status oriented). Disagreeing with or criticizing someone's idea in a meeting is not perceived to be the same as criticizing or attacking the person who proposed the idea, as long as the tone remains constructive. If the supporters of the idea are well prepared, they will have responses and counter-arguments ready. The facilitator needs to make sure both sides have sufficient time to express their points of view."
+  },
+  {
+   "dim": 2,
+   "side": 0,
+   "advice": "People who are more risk oriented than you may make comments just to test ideas, without having a fully formulated proposal in mind. (This will generally be the case unless the person is also status oriented.) By hearing the reactions of others in the discussion, they get a better sense of whether and how to develop the idea. If the purpose of the meeting is to generate ideas, brainstorming may be an effective way for the facilitator to organize the discussion."
+  },
+  {
+   "dim": 0,
+   "side": 0,
+   "advice": "People who are more independent than you are likely to offer opinions, ask questions, and express disagreement during discussions unless they feel inhibited by people of higher rank in the meeting or by a lack of familiarity with other meeting participants. As facilitator, you may need to ensure that everyone who wants to provide input has an opportunity to do so."
+  },
+  {
+   "dim": 4,
+   "side": 1,
+   "advice": "For people who are more relationship oriented than you, taking time for small talk — inquiring about others' health, discussing current events that may be impacting them, and sharing information about mutual acquaintances — is an important part of maintaining relationships and it is best to allow sufficient time for this at the beginning of the meeting as well as during breaks. Be flexible about the agenda."
+  },
+  {
+   "dim": 3,
+   "side": 1,
+   "advice": "When working with people who are more indirect than you, misunderstandings may occur if you assume that something committed to in a teleconference or meeting is truly an agreement among all concerned. It is important to follow up after the meeting to clarify that your understanding is the same as theirs."
+  },
+  {
+   "dim": 2,
+   "side": 1,
+   "advice": "When working with people who are more certainty oriented than you, avoid surprises that may cause loss of face to attendees, as these are likely to inhibit discussion. During the meeting, try to follow a carefully structured format: have an agenda, use meeting ground rules, have a designated note-taker, and invite meeting participants to contribute their views rather than expecting them to speak up spontaneously."
+  },
+  {
+   "dim": 2,
+   "side": 1,
+   "advice": "People who are more certainty oriented than you will typically want to prepare thoroughly before the meeting. Advance distribution of relevant data and information, along with one-on-one discussions with key individuals will help meeting participants get comfortable with new ideas."
+  },
+  {
+   "dim": 1,
+   "side": 1,
+   "advice": "If individuals who are more status oriented than you are hesitant to voice opinions in front of a group, using small groups can be effective. Individuals may feel more comfortable reporting the views of their sub-group rather than their personal opinions."
+  },
+  {
+   "dim": 0,
+   "side": 1,
+   "advice": "When working with people who are more interdependent than you, keep in mind that meetings are often not where actual decisions are made. They may be more comfortable with consensus-style decision-making that requires considerable time outside the meeting. The meeting may instead be a forum for the exchange of information, or an after-the-fact formality convened to confirm a decision that has already been made."
+  },
+  {
+   "dim": 4,
+   "side": 0,
+   "advice": "In general, people who are more task oriented than you may prefer to keep small talk and pleasantries to a minimum in order to move quickly into a discussion of business. This should not be seen as a lack of interest in building relationships, but as a concern for efficiency and making the best use of the participants' time during the meeting."
+  },
+  {
+   "dim": 4,
+   "side": 0,
+   "advice": "For people who are more task oriented than you, it is important to focus on the purpose of the meeting and what will be accomplished in a specified time frame. A strict agenda may be followed in meetings in order to manage time and ensure that meetings are productive. The facilitator may ask the participants in advance whether they have any items to be placed on the agenda. If possible, leave some time at the end of the meeting for \"open forum,\" when participants may raise topics that were not included in the agenda."
+  },
+  {
+   "dim": 1,
+   "side": 0,
+   "advice": "People who are more egalitarian than you are likely to expect people to speak up in meetings. Ensure that speaking time is evenly distributed among participants."
+  },
+  {
+   "dim": 4,
+   "side": "middle",
+   "advice": "When managing meetings with people who lie towards the middle of the task-relationship dimension, realize that some will expect to see clearly defined agenda topics, possibly including time management, while others will prefer to have more flexibility built into the agenda, with more time for side discussions that build relationships. Consider these differences and plan your agenda accordingly."
+  },
+  {
+   "dim": 3,
+   "side": "middle",
+   "advice": "Some people near the middle of the direct-indirect dimension will expect debate and discussion both for and against ideas in a meeting, while others will be less comfortable saying anything that may cause another to lose face. Make sure everyone is clear about the intended purpose of your meetings, and take the time to develop a shared understanding of meeting behavior and protocol."
+  },
+  {
+   "dim": 2,
+   "side": "middle",
+   "advice": "Some people who lie towards the middle of the risk-certainty dimension will want to see the agenda and all relevant documents in advance, along with detailed notes after the meeting, while others will be flexible about how much to prepare and how the meeting follow up should be handled. It will be wise to establish a protocol for how these things will be handled with input from your team."
+  },
+  {
+   "dim": 1,
+   "side": "middle",
+   "advice": "During meetings with people who lie towards the middle of the egalitarianism-status dimension, there are some instances where they will express their ideas openly, regardless of their positions in the hierarchy. Other times they may not be as comfortable stating differing opinions in front of superiors. Consider using small groups and building in break times, as they may be more comfortable participating one-on-one rather than in a larger group setting."
+  },
+  {
+   "dim": 0,
+   "side": "middle",
+   "advice": "When managing a meeting with those who lie towards the middle of the independent-interdependent dimension, consider that some may see it as a decision-making forum where debate is important, while others may see it as an opportunity to share information, but not as a time to make decisions. Make sure everyone is clear on the purpose of your meetings."
+  },
+  {
+   "dim": 3,
+   "side": 1,
+   "advice": "When negotiating with people who are more indirect than you, try to avoid saying \"no\" immediately. Even if it is impossible to fulfill the other person's request, acknowledge the importance of the request and demonstrate a desire to help. Frame a negative response in a positive way to demonstrate the desire to cooperate even if you are unable to do so. Conversely, recognize that people who are more indirect than you may avoid giving a clear negative response. Be careful how you interpret responses that seem affirmative in nature — they may not signal agreement or commitment, merely acknowledgment. (Note that this is less likely to be the case if your counterparts happen to be both indirect and risk oriented.)"
+  },
+  {
+   "dim": 0,
+   "side": 1,
+   "advice": "With people who are more interdependent than you, expect negotiations to take longer than they do for people who stress independence. Interdependent people often prefer a consensus-building form of decision making, which requires time to consult with and get approval from their group, perhaps including people who are not present in the actual negotiation. On the other hand, execution of the decision may go quickly and smoothly because the details have been considered from multiple perspectives. (If they are also risk or task oriented however, they may move more quickly in their decision making.)"
+  },
+  {
+   "dim": 2,
+   "side": 0,
+   "advice": "Decisions may be made by people who are more risk oriented than you based on less input than what would be expected for those who prefer more certainty before acting. Risk-oriented people tend to act based on the input of key stakeholders, rather than the entire group. (Note that if they are also interdependent or relationship oriented, this may be less likely.)"
+  },
+  {
+   "dim": 2,
+   "side": 0,
+   "advice": "Negotiators who are more risk oriented than you may take strong positions initially, but expect to reach a compromise through discussion and debate. Ambiguous answers and deferred decisions may create frustration as they will generally expect clear and quick responses. An overly cautious approach to the negotiation may be perceived as a lack of trust. (This is less likely to be true if the negotiators are also interdependent or indirect.)"
+  },
+  {
+   "dim": 0,
+   "side": 0,
+   "advice": "When negotiating with people who are more independent than you, flexibility is often considered a strength. It is advisable to prepare several alternatives in the event that you cannot get full agreement on your original proposal."
+  },
+  {
+   "dim": 2,
+   "side": 1,
+   "advice": "For people who are more certainty oriented than you, much of the negotiation is likely to be focused on identifying possible risks and ensuring that they have been eliminated or minimized through well-planned countermeasures. Try to anticipate the risks that they will raise and plan in advance how to address them. When a question about risk is raised that your side does not have an answer for or has clearly not yet considered, it can affect your perceived value as a partner or serve as an opening for new demands for concessions."
+  },
+  {
+   "dim": 4,
+   "side": 1,
+   "advice": "For people who are more relationship oriented than you, written contracts may be viewed as informal, flexible agreements rather than final, binding ones. They see the process as on-going and may want to renegotiate after an initial agreement has been reached. It is important to stay in close communication as part of the follow-up to a negotiation."
+  },
+  {
+   "dim": 4,
+   "side": 1,
+   "advice": "For people who are more relationship oriented than you, the negotiation sessions may be preceded by a series of meetings, including social get-togethers, which provide the opportunity for both sides to get to know each other, build a relationship, and establish trust. This process should not be rushed — it is a vital part of doing business. Once a relationship has been established, try not to change the members of the negotiating team or you may need to invest additional time rebuilding the relationship."
+  },
+  {
+   "dim": 3,
+   "side": 1,
+   "advice": "Some people who have a somewhat indirect communication style may approach negotiation in a nonlinear way, circling back to reopen issues that you may have thought were already closed, in order to reconsider them in light of subsequent discussion. This stems from a holistic way of thinking and should not be interpreted negatively."
+  },
+  {
+   "dim": 1,
+   "side": 1,
+   "advice": "Negotiators who are more status oriented than you are likely to have one speaker who represents the entire team. This may be the most senior person, but not always. It is permissible to consult with your team members during a meeting, and you can even ask them to speak on a certain topic, but your team members should try not to jump in to participate unless invited to speak by the senior person on your team."
+  },
+  {
+   "dim": 1,
+   "side": 1,
+   "advice": "Expect a higher level of formality in negotiations with business associates who are more status oriented than you. Send meeting agendas well in advance with the names and titles of those who will attend from your side so that the other party can identify the appropriate people to attend. They will generally want to match the status of the other team in order for discussion to go more smoothly."
+  },
+  {
+   "dim": 4,
+   "side": 0,
+   "advice": "With people who are more task oriented than you, preliminaries are brief and negotiators tend to get right down to business. There may not be a lot of time spent on small talk during the negotiating session, or on after-hours social activities."
+  },
+  {
+   "dim": 3,
+   "side": 0,
+   "advice": "Many people who are more direct than you also may tend to be linear in their approach and expect issues to be negotiated and resolved point by point. It may be uncommon (and cause frustration) to go back and reopen a discussion that is considered \"closed.\""
+  },
+  {
+   "dim": 1,
+   "side": 0,
+   "advice": "When negotiating with people who are more egalitarian than you, do not expect them to always have clearly defined roles. People from all levels of the hierarchy may speak, not just leaders or specialists."
+  },
+  {
+   "dim": 4,
+   "side": "middle",
+   "advice": "People who fall toward the middle of the task-relationship dimension will want to spend time spent building the relationship, but may also be comfortable addressing business topics fairly early in the relationship-building process."
+  },
+  {
+   "dim": 3,
+   "side": "middle",
+   "advice": "In some situations, people who fall toward the middle of the direct-indirect dimension may prefer to follow the meeting agenda point by point; in others, they may accept a more loosely organized discussion. Pay attention to your counterparts' comfort level with a flexible agenda."
+  },
+  {
+   "dim": 2,
+   "side": "middle",
+   "advice": "Trust is important to people who fall toward the middle of the risk-certainty dimension. If trust has not been sufficiently established, some will want a thorough analysis of risks and well-planned countermeasures. If trust is felt to be in place, however, most will be comfortable with a less cautious approach."
+  },
+  {
+   "dim": 1,
+   "side": "middle",
+   "advice": "With people who fall toward the middle of the egalitarianism-status dimension, consider how much formality to expect in negotiations. In some cases, flexibility is acceptable, while in others, more clearly defined protocols may be necessary."
+  },
+  {
+   "dim": 0,
+   "side": "middle",
+   "advice": "People toward the middle of the independent-interdependent dimension may have different views about when to accept compromise, when to consider alternatives, or when to seek consensus. Make an effort to learn as much as possible about the decision-making style of your counterpart."
+  },
+  {
+   "dim": 4,
+   "side": 0,
+   "advice": "People who are more task focused than you may limit the amount of background and contextual information they provide, because they assume that if the other person needs it, he or she will ask for it."
+  },
+  {
+   "dim": 4,
+   "side": 1,
+   "advice": "With those who are more relationship oriented than you, the quality and depth of your relationships tends to directly determine the quality and flow of information to which you have access. Take the time to share \"nice-to-know\" information with these colleagues, as they are likely to see the information exchange as an opportunity for reciprocity that strengthens a relationship."
+  },
+  {
+   "dim": 4,
+   "side": 1,
+   "advice": "Using a trusted third party may facilitate obtaining sensitive information from someone who is more relationship oriented than you. The person with the information is likely to regard it as less risky to share what he or she knows with a trusted intermediary rather than with someone who is relatively unknown."
+  },
+  {
+   "dim": 3,
+   "side": 1,
+   "advice": "When clarifying or attempting to draw out key information from someone who is more indirect than you, asking direct questions (such as \"Why?\" and \"What do you mean?\") may not be helpful. Try using more indirect language, such as \"It seems that you are saying X … Can you explain a bit more about that?\" Pausing and allowing more wait time before asking additional questions will also be helpful."
+  },
+  {
+   "dim": 2,
+   "side": 1,
+   "advice": "People who are more certainty oriented than you may be hesitant to provide information to you without knowing exactly why you want it, how it will be used, and whom you are going to share it with. By offering this kind of background explanation and reassurance, you are likely to be more successful in facilitating the process of information exchange."
+  },
+  {
+   "dim": 1,
+   "side": 1,
+   "advice": "When trying to obtain information from those who are more status oriented than you, utilize your contacts at similar levels in the organization; information may not flow easily downward or upward through an organizational hierarchy. You will also want to cultivate as many informal contacts as possible."
+  },
+  {
+   "dim": 0,
+   "side": 1,
+   "advice": "People who are more interdependent than you may hesitate to speak up or offer information in a group situation such as a formal meeting. This is especially true if different levels of hierarchy are present, or their ideas differ from the majority view. Changing the setting and utilizing informal communication channels one-on-one or in smaller groups may be a more effective way of obtaining information that colleagues may not feel free to voice in a more formal situation."
+  },
+  {
+   "dim": 3,
+   "side": 0,
+   "advice": "People who are more direct than you may not respond to indirect hints and will seldom give you more information than you ask for, so you need to be very specific and explicit about what you need to know."
+  },
+  {
+   "dim": 1,
+   "side": 0,
+   "advice": "People who are more egalitarian than you may be willing to share information across levels within an organization as long as it can be demonstrated that there is a good reason for sharing it. Clearly explain why you need the information and what you plan to do with it."
+  },
+  {
+   "dim": 0,
+   "side": 0,
+   "advice": "Among those who are more independent than you, some kinds of information may not be shared as freely due to concerns about privacy. It may also be considered inappropriate to ask for some kinds of information, for example, to ask about a person's religious beliefs or marital status in a job interview."
+  },
+  {
+   "dim": 4,
+   "side": "middle",
+   "advice": "People who fall toward the middle of the task-relationship dimension may appreciate sharing nice-to-know information to build a relationship, but in other situations may share only need-to-know information for the task at hand."
+  },
+  {
+   "dim": 3,
+   "side": "middle",
+   "advice": "People who fall toward the middle of the direct-indirect dimension may respond to either specific requests or indirect hints for information. In some situations \"reflective listening\" may be helpful to draw out information, and in others you may be able to ask explicitly for what you need."
+  },
+  {
+   "dim": 2,
+   "side": "middle",
+   "advice": "People who fall toward the middle of the risk-certainty dimension may expect to be provided with contextual and background knowledge on an information request, especially on a sensitive or important topic. In other situations, the details may be less important."
+  },
+  {
+   "dim": 1,
+   "side": "middle",
+   "advice": "In some situations, people who fall toward the middle of the egalitarianism-status dimension may feel comfortable sharing information with people from different hierarchical levels, and in other situations they may prefer to share information only within their level."
+  },
+  {
+   "dim": 0,
+   "side": "middle",
+   "advice": "For people who fall toward the middle of the independent-interdependent dimension, it is important to consider the setting. There may be some cases where they feel more comfortable sharing information in an informal setting, particularly if they do not agree with a majority viewpoint."
+  },
+  {
+   "dim": 4,
+   "side": 1,
+   "advice": "Recognize that sometimes people who are more relationship oriented than you may avoid giving an immediate or clear negative response (unless they are also egalitarian or direct in their style). Be careful how you interpret responses that seem affirmative in nature — they may not signal agreement or commitment, merely acknowledgment that the other person is listening. Follow up in private to ask for clarification if necessary. Asking open-ended questions, such as \"What needs to happen before we can meet this deadline?\" may be more effective than asking yes or no questions."
+  },
+  {
+   "dim": 4,
+   "side": 1,
+   "advice": "People who are more relationship oriented than you are likely to be more easily persuaded by colleagues with whom they have a solid relationship. Some relationship-focused counterparts may expect business discussions to be preceded by a series of meetings, including social events, which provide the opportunity for both sides to get to know each other and establish trust. This process should not be rushed — it is a vital stage through which one must pass in order to do business."
+  },
+  {
+   "dim": 3,
+   "side": 1,
+   "advice": "People who are more indirect than you may not express their objections or raise questions directly. It is a good practice to follow up individually or in small groups (or even via email) to find out whether there were, in fact, questions or objections to what you presented. (If the people you are speaking to are indirect but also egalitarian, they may be more likely to speak up and raise questions.)"
+  },
+  {
+   "dim": 2,
+   "side": 1,
+   "advice": "A dynamic presentation that appears to be lacking in substance or data, or contains spontaneous proposals or major reversals in one's position can generate alarm among people who are more certainty oriented than you and can lead to the perception that the presenter's approach is superficial and unreliable."
+  },
+  {
+   "dim": 2,
+   "side": 1,
+   "advice": "People who are more certainty oriented than you may ask extensive and detailed questions about a proposal. They may require a wide range of information regarding the background or context of an issue before taking action. Certainty-oriented people will also generally try to examine an issue from multiple perspectives in order to find the best possible solution. Including successful examples and precedents can also help reduce concerns about risk."
+  },
+  {
+   "dim": 1,
+   "side": 1,
+   "advice": "When presenting to people who are more status oriented than you, some may prefer to wait until a break or the end of the presentation to comment or ask questions – for example, if there are mixed hierarchical levels in the audience or if they don't know the speaker well. If people seem hesitant to participate, encourage them to speak up by periodically asking for questions and waiting longer for a response; building in breaks so that people can communicate informally, or having individual follow-up meetings to hear questions and input. (This may be less important if the people you are speaking with are also risk oriented or direct communicators.)"
+  },
+  {
+   "dim": 0,
+   "side": 1,
+   "advice": "It is fine to consult with your team members or ask individuals to speak or share information during a meeting, but when presenting to external colleagues who are more interdependent than you, if you're a junior member on a team it will be best not to \"jump in\" to the discussion unless invited to speak by the senior person on your team. Doing so can give the appearance of dissent or a lack of unity."
+  },
+  {
+   "dim": 4,
+   "side": 0,
+   "advice": "People who are more task oriented than you tend to expect clear action steps at the end of a presentation. They are likely to want to hear the immediate benefits and potential short-term consequences of what you are proposing."
+  },
+  {
+   "dim": 3,
+   "side": 0,
+   "advice": "When presenting to people who are more direct than you, get to your main point fairly quickly, followed by your rationale and supporting data, ending with a conclusion that restates the main point. (If they are also certainty oriented, you may want to provide more background and context before getting to your main point.)"
+  },
+  {
+   "dim": 2,
+   "side": 0,
+   "advice": "When presenting to people who are more risk oriented than you, consider involving them by having them participate in brainstorming, a question-and-answer period, and possibly even the development of next steps at the end of your meeting. (If they are also status oriented or indirect, however, their participation in these activities may be more limited.)"
+  },
+  {
+   "dim": 0,
+   "side": 0,
+   "advice": "People who are more independent than you may not see the value in taking a lot of time to consult with others before making a decision. They may favor the efficiency of an individual decision-making style over one that involves consultation or consensus."
+  },
+  {
+   "dim": 0,
+   "side": 0,
+   "advice": "When persuading those who are more independent than you, there may be a diversity of opinions. Try to prepare one or two alternatives, as you may not get everyone to agree with your entire proposal. Your ability to react quickly to constantly changing conditions may help gain the respect of your audience."
+  },
+  {
+   "dim": 0,
+   "side": 1,
+   "advice": "People who are more interdependent than you are likely to involve quite a few other members of their group in the decision-making process. They may ask a number of others who are not present for input before giving a definite response."
+  },
+  {
+   "dim": 1,
+   "side": 0,
+   "advice": "People who are more egalitarian than you may expect interactive presentations, with appropriate interruptions for questions or comments from attendees. Handling questions effectively is therefore an important skill in giving presentations."
+  },
+  {
+   "dim": 1,
+   "side": 0,
+   "advice": "When persuading people who are more egalitarian than you, find a way to communicate your credentials yourself. Project a positive attitude, maintain good eye contact with the audience, and respond to questions without hesitation."
+  },
+  {
+   "dim": 4,
+   "side": 0,
+   "advice": "People who are more task oriented than you may begin discussing business quickly. There may be less time spent on initial small talk or socializing."
+  },
+  {
+   "dim": 1,
+   "side": 1,
+   "advice": "When attempting to persuade people who are more status oriented than you, high-level support can be as persuasive as statistics or supporting data. Testimonials and references can be extremely helpful to your cause."
+  },
+  {
+   "dim": 4,
+   "side": "middle",
+   "advice": "When attempting to persuade people who fall toward the middle of the task-relationship dimension, consider how much trust needs to be initially established. Your counterparts may feel comfortable allowing trust to develop through the process of working together, or they may want to to take the time to build a relationship of trust before the work can begin."
+  },
+  {
+   "dim": 3,
+   "side": "middle",
+   "advice": "People who fall toward the middle of the direct-indirect dimension may or may not say \"no\" directly if they disagree with an idea or cannot fulfill a request. Pay attention to nonverbal cues to evaluate the true meaning of your counterpart’s responses."
+  },
+  {
+   "dim": 2,
+   "side": "middle",
+   "advice": "Some near the middle of the risk-certainty dimension may be comfortable developing new solutions and determining next steps quickly, while others may require more time to study the background of an issue before taking action. Try to discover your counterpart’s attitudes toward spontaneity."
+  },
+  {
+   "dim": 1,
+   "side": "middle",
+   "advice": "When presenting to those who lie toward the middle of the egalitarianism-status dimension, understand that some may feel comfortable participating in an interactive presentation, while others may be hesitant to speak up in front of others, especially if there are mixed hierarchical levels in the group. The general preferences of the group should determine how much interactivity to include in your presentation."
+  },
+  {
+   "dim": 0,
+   "side": "middle",
+   "advice": "When attempting to persuade people who fall toward the middle of the independent-interdependent dimension, consider the decision-making styles of those involved. Some may favor the efficiency of a vote, while others may want to take time to build a consensus in order to reach a decision."
+  }
+ ]
+}

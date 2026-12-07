@@ -3,7 +3,7 @@ import json
 import subprocess
 import sys
 
-from .. import config
+from .. import config, knowledge
 
 ENGINE = config.ROOT / "studio" / "engine"
 
@@ -23,7 +23,9 @@ def frames(pdir, team, script):
         spec["title"] = script["title"]
     (pdir / "team.json").write_text(json.dumps(spec, indent=1, ensure_ascii=False))
     args = [sys.executable, str(ENGINE / "team_frames.py"), str(pdir / "team.json"), str(pdir / "frames")]
-    desc = config.DATA_DIR / "assets" / "descriptions.png"
+    desc = config.DATA_DIR / "assets" / "descriptions.png"   # uploaded under Settings
+    if not desc.exists():
+        desc = knowledge.END_SCREEN                            # the GlobeSmart dimension descriptions
     if desc.exists():
         args += ["--descriptions", str(desc)]
     run(args, "Drawing the chart frames")
