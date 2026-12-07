@@ -79,78 +79,154 @@ def hex2rgb(h):
     h = h.lstrip("#"); return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
 
 
-def team_frame(team, focus, rows, title):
+LEAD_BAND = (220, 231, 242)      # light blue band behind the rows being discussed
+RING = (31, 29, 26)               # black ring around the markers being discussed
+TRACK_J = (225, 221, 215)
+ACCENT = (232, 80, 45)
+
+
+def _dots(ld, x1, y1, x2, y2, col, s):
+    steps = int(((x2 - x1) ** 2 + (y2 - y1) ** 2) ** .5 / (11 * s))
+    for k in range(steps):
+        t = k / max(steps, 1); px, py = x1 + (x2 - x1) * t, y1 + (y2 - y1) * t
+        ld.ellipse([px - 2.4 * s, py - 2.4 * s, px + 2.4 * s, py + 2.4 * s], fill=col)
+
+
+def title_text(d, title, s, y=62):
+    """A section title at the top, with a short accent line under it."""
+    f = font("bold", 44)
+    d.text((W * s / 2, y * s), title, font=f, fill=INK, anchor="mm")
+    w = d.textlength(title, font=f)
+    d.rounded_rectangle([W * s / 2 - w / 2, (y + 30) * s, W * s / 2 + w / 2, (y + 34) * s], radius=2 * s, fill=ACCENT)
+
+
+def team_frame(team, focus, rows, title, circles=None, leader=None):
+    """One chart frame. focus: "all" or the names shown in full (the rest fade back); rows: the dimensions to
+    highlight; circles: names whose markers get a ring on the highlighted rows (default: the people in focus, when
+    not everyone is); leader: drawn as a large circle, with "- Team Lead" on the chip (everyone else is a square)."""
     people = team["people"]; names = [p["name"] for p in people]
-    focus = names if focus == "all" else focus
+    leader = leader if leader in names else team.get("leader") if team.get("leader") in names else None
+    focus = names if focus == "all" else [n for n in focus if n in names] or names
     dim_all = len(focus) == len(names)
+    if circles is None:
+        circles = [] if dim_all else list(focus)
+    rows = list(rows or [])
     s = SS
     X0, X1 = 400 * s, 1520 * s
-    ROW_Y = [y * s for y in (385, 525, 665, 805, 945)]
-    CH_Y, CH_H, CH_W, GAP = 160 * s, 74 * s, 236 * s, 24 * s
-    R = 17 * s
+    ROW_Y = [y * s for y in (384, 524, 664, 804, 944)]
+    CH_Y, CH_H, GAP = 160 * s, 72 * s, 20 * s
+    R, SQ = 20 * s, 17 * s
     xat = lambda v: X0 + (X1 - X0) * v / 100
-    # nudge overlapping markers apart
     pos = {p["name"]: [xat(v) for v in p["values"]] for p in people}
-    for r in range(5):
+    for r in range(5):                       # nudge overlapping markers apart
         order = sorted(names, key=lambda n: pos[n][r])
         for a, b in zip(order, order[1:]):
-            if pos[b][r] - pos[a][r] < 2 * R - 4 * s:
-                m = (pos[a][r] + pos[b][r]) / 2; pos[a][r], pos[b][r] = m - R + s, m + R - s
+            if pos[b][r] - pos[a][r] < 2 * SQ + 2 * s:
+                m = (pos[a][r] + pos[b][r]) / 2; pos[a][r], pos[b][r] = m - SQ - s, m + SQ + s
 
     base = Image.new("RGBA", (W * s, H * s), BG + (255,)); d = ImageDraw.Draw(base)
     if title:
-        d.text((W * s / 2, 78 * s), title, font=font("bold", 40), fill=INK, anchor="ms")
+        title_text(d, title, s)
     for r in rows:
-        d.rounded_rectangle([X0 - 290 * s, ROW_Y[r] - 48 * s, X1 + 290 * s, ROW_Y[r] + 48 * s], radius=20 * s, fill=BAND)
+        d.rounded_rectangle([110 * s, ROW_Y[r] - 48 * s, 1810 * s, ROW_Y[r] + 48 * s], radius=22 * s, fill=LEAD_BAND)
     lab_f, lab_fb = font("semi", 30), font("bold", 30)
     for r, (a, b) in enumerate(DIMS):
         hot = r in rows or not rows
-        d.line([X0, ROW_Y[r], X1, ROW_Y[r]], fill=TRACK if hot else TRACK_DIM, width=12 * s)
-        for x in (X0, X1):
-            d.ellipse([x - 6 * s, ROW_Y[r] - 6 * s, x + 6 * s, ROW_Y[r] + 6 * s], fill=TRACK if hot else TRACK_DIM)
+        d.rounded_rectangle([X0, ROW_Y[r] - 6 * s, X1, ROW_Y[r] + 6 * s], radius=6 * s, fill=TRACK_J)
         f = lab_fb if r in rows else lab_f
         d.text((X0 - 40 * s, ROW_Y[r]), a, font=f, fill=INK if hot else MUTED, anchor="rm")
         d.text((X1 + 40 * s, ROW_Y[r]), b, font=f, fill=INK if hot else MUTED, anchor="lm")
 
-    total = len(people) * CH_W + (len(people) - 1) * GAP
-    cx0 = (X0 + X1) / 2 - total / 2
-    chip_x = {}
+    # chips, sized to their names, centred as one row
     name_f = font("semi", 26)
-    ordered = [p for p in people if p["name"] not in focus] + [p for p in people if p["name"] in focus]
-    for p in people:  # chips
-        i = names.index(p["name"]); x = cx0 + i * (CH_W + GAP); chip_x[p["name"]] = x + CH_W / 2
-        on = p["name"] in focus; col = hex2rgb(p["color"])
+    labels = {n: (f"{n} - Team Lead" if n == leader else n) for n in names}
+    widths = {n: max(170 * s, d.textlength(labels[n], font=name_f) + 74 * s) for n in names}
+    total = sum(widths.values()) + GAP * (len(names) - 1)
+    if total > 1840 * s:                     # a big team: smaller chips
+        name_f = font("semi", 20); widths = {n: max(110 * s, d.textlength(labels[n], font=name_f) + 58 * s) for n in names}
+        GAP = 10 * s; total = sum(widths.values()) + GAP * (len(names) - 1)
+    x = W * s / 2 - total / 2
+    chip_x = {}
+    for p in people:
+        n = p["name"]; w = widths[n]; chip_x[n] = x + w / 2
+        on = n in focus; col = hex2rgb(p["color"])
         layer = Image.new("RGBA", base.size, (0, 0, 0, 0)); ld = ImageDraw.Draw(layer)
-        ld.rounded_rectangle([x, CH_Y, x + CH_W, CH_Y + CH_H], radius=16 * s, fill=(255, 255, 255),
-                             outline=col, width=(4 if on and not dim_all else 3) * s)
-        ld.ellipse([x + 23 * s, CH_Y + CH_H / 2 - 11 * s, x + 45 * s, CH_Y + CH_H / 2 + 11 * s], fill=col)
-        ld.text((x + 56 * s, CH_Y + CH_H / 2), p["name"], font=name_f, fill=INK, anchor="lm")
+        thick = 5 if (n == leader or (on and not dim_all)) else 3
+        ld.rounded_rectangle([x, CH_Y, x + w, CH_Y + CH_H], radius=14 * s, fill=(255, 255, 255), outline=col, width=thick * s)
+        cy = CH_Y + CH_H / 2
+        if n == leader:
+            ld.ellipse([x + 20 * s, cy - 10 * s, x + 40 * s, cy + 10 * s], fill=col)
+        else:
+            ld.rounded_rectangle([x + 21 * s, cy - 9 * s, x + 39 * s, cy + 9 * s], radius=2 * s, fill=col)
+        ld.text((x + 50 * s, cy), labels[n], font=name_f, fill=INK, anchor="lm")
         if not on:
-            layer.putalpha(layer.getchannel("A").point(lambda a: int(a * 0.28)))
+            layer.putalpha(layer.getchannel("A").point(lambda a: int(a * 0.32)))
         base.alpha_composite(layer)
-    for p in ordered:  # lines and markers
+        x += w + GAP
+
+    ordered = [p for p in people if p["name"] not in focus] + [p for p in people if p["name"] in focus and p["name"] != leader] \
+        + [p for p in people if p["name"] == leader and p["name"] in focus]
+    lead_strong = leader is not None and (dim_all or focus == [leader])
+    for p in ordered:                       # lines and markers
         n = p["name"]; on = n in focus; col = hex2rgb(p["color"])
         layer = Image.new("RGBA", base.size, (0, 0, 0, 0)); ld = ImageDraw.Draw(layer)
-        # dotted connector from chip to first row
-        x1, y1, x2, y2 = chip_x[n], CH_Y + CH_H, pos[n][0], ROW_Y[0] - R
-        steps = int(((x2 - x1) ** 2 + (y2 - y1) ** 2) ** .5 / (10 * s))
-        for k in range(steps):
-            t = k / max(steps, 1); px, py = x1 + (x2 - x1) * t, y1 + (y2 - y1) * t
-            ld.ellipse([px - 2 * s, py - 2 * s, px + 2 * s, py + 2 * s], fill=col)
+        is_lead = n == leader
+        _dots(ld, chip_x[n], CH_Y + CH_H + 2 * s, pos[n][0], ROW_Y[0] - (R if is_lead else SQ), col, s)
         pts = [(pos[n][r], ROW_Y[r]) for r in range(5)]
-        ld.line(pts, fill=col, width=int((5 if on and not dim_all else 3.5) * s), joint="curve")
+        width = (6 if lead_strong else 3.5) if is_lead else (3.5 if on and not dim_all else 2.5)
+        ld.line(pts, fill=col, width=int(width * s), joint="curve")
         for r in range(5):
-            big = on and r in rows and not dim_all
-            rr = R + 5 * s if big else R
             cx, cy = pts[r]
-            if big:
-                ld.ellipse([cx - rr - 9 * s, cy - rr - 9 * s, cx + rr + 9 * s, cy + rr + 9 * s], fill=col + (56,))
-            ld.ellipse([cx - rr - 3 * s, cy - rr - 3 * s, cx + rr + 3 * s, cy + rr + 3 * s], fill=(255, 255, 255))
-            ld.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], fill=col)
+            if is_lead:
+                rr = R if lead_strong else 15 * s
+                ld.ellipse([cx - rr - 3 * s, cy - rr - 3 * s, cx + rr + 3 * s, cy + rr + 3 * s], fill=(255, 255, 255))
+                ld.ellipse([cx - rr, cy - rr, cx + rr, cy + rr], fill=col)
+                ring = rr + 12 * s
+            else:
+                ld.rounded_rectangle([cx - SQ - 3 * s, cy - SQ - 3 * s, cx + SQ + 3 * s, cy + SQ + 3 * s], radius=5 * s, fill=(255, 255, 255))
+                ld.rounded_rectangle([cx - SQ, cy - SQ, cx + SQ, cy + SQ], radius=3 * s, fill=col)
+                ring = SQ + 11 * s
+            if on and n in circles and r in rows:
+                ld.ellipse([cx - ring, cy - ring, cx + ring, cy + ring], outline=RING, width=3 * s)
         if not on:
-            layer.putalpha(layer.getchannel("A").point(lambda a: int(a * 0.16)))
+            layer.putalpha(layer.getchannel("A").point(lambda a: int(a * 0.22)))
         base.alpha_composite(layer)
     return base.resize((W, H), Image.LANCZOS).convert("RGB")
+
+
+def _country_frames():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("country_frames", pathlib.Path(__file__).with_name("country_frames.py"))
+    mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+    return mod
+
+
+def draw_team(team, script, out_dir, desc_path=None, leader=None, title=None):
+    """Every frame of a team video. Frames without a kind are chart frames; the leader video also has a task list
+    (kind tasks), zoomed description cards (zoom), the "Bridging the gaps" cards (bridge) and the full
+    descriptions page (desc), drawn as in the one-person videos."""
+    out = pathlib.Path(out_dir); out.mkdir(parents=True, exist_ok=True)
+    cf = None
+    for fr in script["frames"]:
+        kind = fr.get("kind", "chart")
+        if kind == "chart":
+            im = team_frame(team, fr.get("focus", "all"), fr.get("rows", []), fr.get("title", title),
+                            fr.get("circles"), leader)
+        else:
+            cf = cf or _country_frames()
+            if kind == "tasks":
+                im = cf.tasks_frame(fr.get("title", "Common leadership tasks"), fr.get("items", []), fr.get("shown"))
+            elif kind == "zoom":
+                im = cf.zoom_frame(desc_path, fr.get("order") or fr["rows"], [50] * 5, [50] * 5, fr.get("step", 1.0), "none",
+                                   title=fr.get("title"), keep_order=True)
+            elif kind == "bridge":
+                im = cf.bridge_frame(fr.get("cards", []))
+            else:
+                im = cf._desc_full(desc_path)
+        im.save(out / f"{fr['id']}.png")
+    if desc_path:
+        descriptions_frame(desc_path, out)
+    return out
 
 
 def sample_frames(sample_path, title, out):
@@ -186,7 +262,8 @@ if __name__ == "__main__":
     a = ap.parse_args()
     team = json.load(open(a.team)); out = pathlib.Path(a.out); out.mkdir(parents=True, exist_ok=True)
     for fr in team["frames"]:
-        team_frame(team, fr.get("focus", "all"), fr.get("rows", []), team.get("title")).save(out / f"{fr['id']}.png")
+        team_frame(team, fr.get("focus", "all"), fr.get("rows", []), team.get("title"), fr.get("circles"),
+                   team.get("leader")).save(out / f"{fr['id']}.png")
     if a.sample: sample_frames(a.sample, team.get("title"), out)
     if a.descriptions: descriptions_frame(a.descriptions, out)
     print("frames written to", out)

@@ -102,21 +102,22 @@ def chart_frame(you, country_vals, country, rows=()):
 # ------------------------------------------------------------------ tasks list
 
 def tasks_frame(title, items, shown=None):
-    """The task list; shown = how many items are visible so far (all when None), so the list builds up."""
+    """The task list; shown = how many items are visible so far (all when None), so the list builds up.
+    Laid out like the example modules: the title near the top, large items well spaced below it."""
     im, d = _canvas()
-    f_title, f_item, f_num = font("bold", 46), font("semi", 40), font("bold", 26)
-    top = 540 - (110 + 78 * len(items)) // 2
-    _text(d, (960, top), title, f_title, INK, "mt")
-    d.rounded_rectangle(S(925, top + 70, 995, top + 75), radius=S(2), fill=ACCENT)
-    width = max(d.textlength(t, font=f_item) for t in items) / SS + 70
+    f_title, f_item, f_num = font("bold", 50), font("semi", 50), font("bold", 30)
+    step = 120 if len(items) <= 5 else 100
+    _text(d, (960, 180), title, f_title, INK, "mm")
+    d.rounded_rectangle(S(920, 222, 1000, 227), radius=S(2), fill=ACCENT)
+    width = max(d.textlength(t, font=f_item) for t in items) / SS + 84
     left = 960 - width / 2
     for k, t in enumerate(items):
         if shown is not None and k >= shown:
             break
-        y = top + 140 + 78 * k
-        d.ellipse(S(left, y - 22, left + 44, y + 22), fill=ACCENT)
-        _text(d, (left + 22, y), str(k + 1), f_num, (255, 255, 255), "mm")
-        _text(d, (left + 70, y), t, f_item, INK, "lm")
+        y = 340 + step * k
+        d.ellipse(S(left, y - 30, left + 60, y + 30), fill=ACCENT)
+        _text(d, (left + 30, y), str(k + 1), f_num, (255, 255, 255), "mm")
+        _text(d, (left + 84, y), t, f_item, INK, "lm")
     return _done(im)
 
 
@@ -127,9 +128,10 @@ def _side(v):
     return None if 40 <= v <= 60 else (0 if v < 40 else 1)
 
 
-def zoom_frame(desc_path, rows, you, country_vals, step=1.0, circles="both"):
+def zoom_frame(desc_path, rows, you, country_vals, step=1.0, circles="both", title=None, keep_order=False):
     """The descriptions page, faded, with the chosen rows lifted out. step 0 = rows still in place on the page,
-    1 = lifted, enlarged and centred (in between for the zoom-in). circles: none, you (the viewer's ends) or both."""
+    1 = lifted, enlarged and centred (in between for the zoom-in). circles: none, you (the viewer's ends) or both.
+    title: a section title over the top (team leader videos); keep_order: stack the rows in the order given."""
     src = Image.open(desc_path).convert("RGB")
     kx, ky = src.width / DESC_SIZE[0], src.height / DESC_SIZE[1]
     k_bg = H / src.height
@@ -138,16 +140,33 @@ def zoom_frame(desc_path, rows, you, country_vals, step=1.0, circles="both"):
     ox = (W - bg.width) // 2
     im = Image.new("RGB", (W, H), (255, 255, 255))
     im.paste(bg, (ox, 0))
-    rows = sorted(rows)[:5] or [0]
+    rows = (list(dict.fromkeys(rows)) if keep_order else sorted(rows))[:5] or [0]
     boxes = [(DESC_CARDS[r][0] * kx, DESC_CARDS[r][1] * ky, DESC_CARDS[r][2] * kx, DESC_CARDS[r][3] * ky) for r in rows]
     crops = [src.crop(tuple(round(v) for v in b)) for b in boxes]
     gap = 26
     natural_w = crops[0].width
+    top = 140 if title else 30                              # room for the title
     s_end = min(1.12 * 1602 / natural_w, (W - 80) / natural_w,
-                (H - 60 - gap * (len(crops) - 1)) / sum(c.height for c in crops))
-    y_end = (H - sum(round(c.height * s_end) for c in crops) - gap * (len(crops) - 1)) / 2
+                (H - top - 30 - gap * (len(crops) - 1)) / sum(c.height for c in crops))
+    y_end = top + (H - top - 30 - sum(round(c.height * s_end) for c in crops) - gap * (len(crops) - 1)) / 2
     e = step * step * (3 - 2 * step)                      # ease in and out
     s = k_bg + (s_end - k_bg) * e
+    # the faded page behind zooms in with the cards, so the first card's own place on the page stays behind it
+    b0 = (DESC_CARDS[rows[0]][0] * kx, DESC_CARDS[rows[0]][1] * ky)
+    x0_end, y0_end = (W - crops[0].width * s_end) / 2, y_end
+    px = ox + (x0_end - b0[0] * s_end - ox) * e
+    py = (y0_end - b0[1] * s_end) * e
+    big = src.resize((round(src.width * s), round(src.height * s)), Image.LANCZOS)
+    big = Image.blend(big, Image.new("RGB", big.size, (255, 255, 255)), 0.72 + 0.1 * e)
+    im = Image.new("RGB", (W, H), (255, 255, 255))
+    im.paste(big, (round(px), round(py)))
+    if title:   # a clean strip for the title, fading into the page below it
+        strip = Image.new("L", (W, 150), 0)
+        sd = ImageDraw.Draw(strip)
+        for yy in range(150):
+            sd.line((0, yy, W, yy), fill=255 if yy < 108 else round(255 * (150 - yy) / 42))
+        im.paste((255, 255, 255), (0, 0), strip)
+
     for r, b, c in zip(rows, boxes, crops):
         w_end, h_end = c.width * s_end, c.height * s_end
         x0, y0 = ox + b[0] * k_bg, b[1] * k_bg                 # where the row sits on the page
@@ -172,6 +191,10 @@ def zoom_frame(desc_path, rows, you, country_vals, step=1.0, circles="both"):
             by0 = y + (ly0 * ky - b[1]) * s - 10; by1 = y + (ly1 * ky - b[1]) * s + 10
             d.ellipse((bx0, by0, bx1, by1), outline=ACCENT, width=4)
         y_end += h_end + gap
+    if title:
+        big = im.resize((W * SS, H * SS), Image.LANCZOS)
+        tf.title_text(ImageDraw.Draw(big), title, SS)
+        im = big.resize((W, H), Image.LANCZOS)
     return im
 
 
@@ -197,8 +220,42 @@ def _wrap(d, s, f, width):
     return lines
 
 
+def bridge_column(cards, title="Bridging the gaps"):
+    """Up to three wide cards, one under another: the task on the left, its tips on the right."""
+    for size in (26, 24, 22, 20):
+        im, d = _canvas()
+        f_title, f_head, f_tip = font("bold", 44), font("bold", 32), font("reg", size)
+        line_h = size + 12
+        x0, x1, split = 200, 1720, 740
+        hs = []
+        for c in cards:
+            n = sum(len(_wrap(d, t, f_tip, x1 - split - 70)) for t in c["tips"])
+            hs.append(max(150, 48 + n * line_h))
+        total = 90 + sum(hs) + 24 * (len(cards) - 1)
+        if total <= 1000 or size == 21:
+            break
+    y = (H - total) // 2
+    _text(d, (960, y), title, f_title, INK, "mt")
+    y += 90
+    for c, h in zip(cards, hs):
+        d.rounded_rectangle(S(x0, y, x1, y + h), radius=S(14), fill=(255, 255, 255), outline=(227, 221, 212), width=S(2))
+        _text(d, (x0 + 36, y + h / 2 - 6), c["title"], f_head, INK, "lm")
+        d.rounded_rectangle(S(x0 + 36, y + h / 2 + 22, x0 + 96, y + h / 2 + 26), radius=S(2), fill=ACCENT)
+        d.line(S(split, y + 24, split, y + h - 24), fill=(227, 221, 212), width=S(2))
+        ty = y + (h - sum(len(_wrap(d, t, f_tip, x1 - split - 70)) for t in c["tips"]) * line_h) / 2
+        for tip in c["tips"]:
+            d.ellipse(S(split + 34, ty + line_h / 2 - 5, split + 44, ty + line_h / 2 + 5), fill=ACCENT)
+            for ln in _wrap(d, tip, f_tip, x1 - split - 70):
+                _text(d, (split + 58, ty), ln, f_tip, INK)
+                ty += line_h
+        y += h + 24
+    return _done(im)
+
+
 def bridge_frame(cards, title="Bridging the gaps"):
     cards = [c for c in cards if c.get("tips")][:6]
+    if len(cards) <= 3:
+        return bridge_column(cards, title)
     for size in (25, 23, 21, 19):
         im, d = _canvas()
         f_title, f_head, f_tip = font("bold", 46), font("bold", 30), font("reg", size)

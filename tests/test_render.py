@@ -64,18 +64,16 @@ def test_frames_are_drawn_for_every_view():
     team = extract.extract(KEIKO)
     s = script.write_script(team, "leader", "Keiko")
     pdir = db.project_dir(1)
-    out = render.frames(pdir, team, s)
+    out = render.frames(pdir, {**team, "leader": "Keiko"}, s)
     for f in s["frames"]:
         im = Image.open(out / f"{f['id']}.png")
         assert im.size == (1920, 1080)
-    spec = json.loads((pdir / "team.json").read_text())
-    assert spec["title"] == "Suggestions for a Team Leader - Keiko"
+    assert {f.get("kind") for f in s["frames"]} == {"chart", "tasks", "zoom", "bridge", "desc"}
+    assert (out / "descriptions.png").exists()
 
 
 @pytest.mark.slow
-def test_end_screen_is_used_when_uploaded(fast_voice):
-    assets = config.DATA_DIR / "assets"; assets.mkdir(parents=True)
-    Image.new("RGB", (800, 600), "white").save(assets / "descriptions.png")
+def test_video_ends_on_the_descriptions(fast_voice):
     team = extract.extract(KEIKO)
     s = script.write_script(team, "leader", "Keiko")
     pdir = db.project_dir(2)

@@ -31,16 +31,17 @@ def frames(pdir, team, script, kind="leader"):
             old.unlink()
         mod.draw_all(team, script, out, end_screen())
         return out
-    spec = {"people": team["people"], "frames": script["frames"]}
-    if script.get("title") and team.get("show_title", True):
-        spec["title"] = script["title"]
-    (pdir / "team.json").write_text(json.dumps(spec, indent=1, ensure_ascii=False))
-    args = [sys.executable, str(ENGINE / "team_frames.py"), str(pdir / "team.json"), str(pdir / "frames")]
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("team_frames", ENGINE / "team_frames.py")
+    mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+    out = pdir / "frames"
+    for old in out.glob("*.png") if out.exists() else []:
+        old.unlink()
+    title = script.get("title") if team.get("show_title", True) and kind != "leader" else None
+    leader = team.get("leader") if kind == "leader" else None
     desc = end_screen()
-    if desc.exists():
-        args += ["--descriptions", str(desc)]
-    run(args, "Drawing the chart frames")
-    return pdir / "frames"
+    mod.draw_team(team, script, out, desc if desc.exists() else None, leader=leader, title=title)
+    return out
 
 
 def build(pdir, out_path, title, captions=False, hold=1.5):

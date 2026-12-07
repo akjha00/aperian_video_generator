@@ -2,16 +2,20 @@
 
 A small web app that turns GlobeSmart profile screenshots into narrated 1920x1080 videos:
 
-- **Team videos** (first tab): "Suggestions for a Team Leader - Keiko", or a team overview, from a team profile.
-- **Country comparison** (second tab): one person's own profile next to a country profile, for working with
-  someone from that country, such as "Working with Antonio: You and the Brazil Profile". It zooms into the
-  dimension descriptions for five common tasks and ends with "Bridging the gaps".
+- **Team** (first tab): a team leader video, such as "Joyce leading the team: persuading, driving innovation and
+  creating a sense of urgency", or a team overview, from a team profile. The leader video follows the "Joyce"
+  module: the team chart, three leadership tasks (type them, or let Claude choose), and for each task the leader
+  alone, then the teammates who sit furthest away, then the dimension descriptions; it ends with "Bridging the
+  gaps", the chart and the descriptions page.
+- **Individual** (second tab): one person's own profile next to a country profile, for managing someone from
+  that country, such as "Working with Antonio: You and the Brazil Profile". It zooms into the dimension
+  descriptions for five common manager tasks and ends with "Bridging the gaps".
 
 Every video plays as a **module**: it pauses with a Continue button at the end of each main section, and the
 play bar shows the sections. You can always download the full video as one MP4, or the module as a zip (a web
 page, the video and a poster image) to put on a website or learning platform.
 
-Upload a screenshot, choose a leader video or a team overview, and click **Make the video**. The app reads the
+Upload a screenshot, choose a team leader video or a team overview, and click **Make the video**. The app reads the
 chart with Claude (for a leader video, the leader is the person highlighted on the chart), writes the script,
 voices it with ElevenLabs and renders the video in the background. If the screenshot can't be read, it says why.
 
@@ -85,12 +89,12 @@ and the "Make the video" buttons are off.
    (elevenlabs.io, your profile, API keys).
 2. Open `.env` in the app's folder (`open -e .env` on a Mac).
 3. Paste each key after its `=` sign, with no spaces or quotes, and save.
-4. Stop the app (Ctrl+C) and start it again (`python run.py`). Settings in the app will show both as "Key added".
+4. Stop the app (Ctrl+C) and start it again (`python run.py`). The red "can't make videos yet" banner goes away.
 
 ### End screen
 
 Every video ends on "Descriptions of the GlobeSmart Dimensions" for 15 seconds, as in the skill. The image
-ships with the app; to use a different one, upload it under Settings.
+ships with the app.
 
 ### Background documents
 
@@ -124,7 +128,7 @@ pytest -m "not slow"        # skips the video renders, about 10 seconds
 - `studio/pipeline/script.py`: Claude writes the script and frame plan; the wording rules live here.
 - `studio/knowledge/`: the GlobeSmart background docs, as data the script writer uses.
 - `studio/pipeline/voice.py`: ElevenLabs narration, one request per paragraph, so switch times are exact.
-- `studio/pipeline/country.py` and `studio/engine/country_frames.py`: the country comparison script and its
+- `studio/pipeline/country.py` and `studio/engine/country_frames.py`: the individual (country comparison) script and its
   pictures (the two profiles, the task list, the zoomed descriptions, "Bridging the gaps").
 - `studio/pipeline/module.py` and `studio/templates/module.html`: the module player and its zip.
 - `studio/pipeline/render.py` and `studio/engine/`: the skill's `team_frames.py`, `build_video.py` and

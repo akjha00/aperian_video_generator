@@ -200,6 +200,8 @@ def timed_changes(s):
             base = show[: -len("_0")]
             u["then"] = [{"show": f"{base}_{n}", "at": item} for n, item in enumerate(f.get("items", []), 1)
                          if f"{base}_{n}" in frames]
+        elif show.endswith("_title") and show[: -len("_title")] + "_lead" in frames:   # team leader videos
+            u["then"] = [{"show": show[: -len("_title")] + "_lead", "after": 1.8}]
         elif show.endswith("__s1"):
             fid = show[: -len("__s1")]
             then = [{"show": f"{fid}__s2", "after": 0.45}, {"show": f"{fid}__s3", "after": 0.6},

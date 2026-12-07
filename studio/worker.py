@@ -28,6 +28,8 @@ def _msg(jid, text):
 
 def _render(pid, jid, pdir, proj, params):
     team = db.read_json(pid, "values.json")
+    if proj["kind"] == "leader" and proj["leader"]:
+        team = {**team, "leader": proj["leader"]}
     s = db.read_json(pid, "script.json")
     config.require_keys(voice=not params.get("uploaded_audio"))
     if params.get("uploaded_audio"):
@@ -84,8 +86,9 @@ def run_job(job):
                 "Upload a screenshot taken from the leader's own profile, or choose \"Team overview\".")
         name = f"{leader}'s team" if leader else "Team overview"
         db.q("UPDATE projects SET leader=?, name=? WHERE id=?", (leader if kind_ == "leader" else None, name, pid))
+        proj = db.q("SELECT * FROM projects WHERE id=?", (pid,), one=True)
         _msg(jid, "Writing the script")
-        s = script.write_script(team, kind_, leader)
+        s = script.write_script(team, kind_, leader, db.read_json(pid, "brief.json", {}).get("tasks"))
         db.write_json(pid, "script.json", s)
         _render(pid, jid, pdir, proj, params)
 
@@ -96,7 +99,8 @@ def run_job(job):
             db.q("UPDATE projects SET name=?, leader=? WHERE id=?", (country.title_for(team), team["person"], pid))
             db.write_json(pid, "script.json", country.write_script(team))
         else:
-            db.write_json(pid, "script.json", script.write_script(team, proj["kind"], proj["leader"]))
+            db.write_json(pid, "script.json", script.write_script(team, proj["kind"], proj["leader"],
+                                                                 db.read_json(pid, "brief.json", {}).get("tasks")))
         _render(pid, jid, pdir, proj, params)
 
     elif kind == "render":

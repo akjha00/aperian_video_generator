@@ -88,11 +88,13 @@
   <h2>About the video</h2>
   <div class="row">
     <div><label>Project name</label><input type="text" name="name" value="{{ p.name }}"></div>
-    <div><label>Kind</label><select name="kind" id="kind2" onchange="document.getElementById('lb2').style.display=this.value==='leader'?'':'none'">
+    <div><label>Kind</label><select name="kind" id="kind2" onchange="document.getElementById('lb2').style.display=document.getElementById('lt2').style.display=this.value==='leader'?'':'none'">
       <option value="leader" {{ 'selected' if p.kind=='leader' }}>Suggestions for a team leader</option>
       <option value="team" {{ 'selected' if p.kind=='team' }}>Team overview</option></select></div>
     <div id="lb2" style="{{ '' if p.kind=='leader' else 'display:none' }}"><label>Leader</label><select name="leader">
       {% for person in values.people %}<option {{ 'selected' if person.name == p.leader }}>{{ person.name }}</option>{% endfor %}</select></div>
+    <div id="lt2" style="flex:2;{{ '' if p.kind=='leader' else 'display:none' }}"><label>Leadership tasks <span class="muted small">(up to three, separated by commas; leave empty to let Claude choose)</span></label>
+      <input type="text" name="tasks" value="{{ (brief.tasks or [])|join(', ') }}" placeholder="e.g. Persuading, Driving innovation, Creating a sense of urgency"></div>
   </div>
 </div>
 <p class="row"><button class="btn" name="action" value="save">Save</button>
@@ -133,7 +135,7 @@ function addPerson(){ const t=document.getElementById('people'); const k=t.rows.
 </div>
 
 {% set bridge = script.frames|selectattr('kind', 'equalto', 'bridge')|list %}
-{% if p.kind == 'country' %}
+{% if p.kind == 'country' or script.frames|selectattr('kind')|list %}
 <div class="card">
   <h2>Views</h2>
   <p class="muted">These views are drawn from the values. Change the values to change the charts.</p>

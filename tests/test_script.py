@@ -3,6 +3,7 @@ and the wording rules (checked on the test stand-in's scripts)."""
 import re
 
 import anthropic
+from fake_claude import FakeClaude
 import pytest
 
 from studio import config
@@ -32,15 +33,48 @@ def check_script(s, names):
 
 @pytest.mark.parametrize("shot, leader", [(KEIKO, "Keiko"), (TED, "Ted")])
 def test_leader_script(shot, leader):
+    """The team leader video follows the "Joyce leading her team" module."""
     team = extract.extract(shot)
     names = [p["name"] for p in team["people"]]
     s = script.write_script(team, "leader", leader)
     check_script(s, names)
-    assert s["title"] == f"Suggestions for a Team Leader - {leader}"
-    assert s["units"][0]["text"].startswith(f"Let's take a few minutes to look at your team, {leader}.")
+    tasks = ["Persuading", "Driving Innovation", "Creating a Sense of Urgency"]
+    assert s["title"] == f"{leader} leading the team: persuading, driving innovation and creating a sense of urgency"
+    assert s["units"][0]["text"].startswith(f"Let's take a few minutes to look at your team, {leader},")
     assert "None of these placements is a problem in itself." in " ".join(u["text"] for u in s["units"])
+    assert [n for n, _ in script.sections(s["units"])] == ["Introduction", *tasks, "Bridging the gaps", "Closing"]
+    secs = script.sections(s["units"])
+    assert [s["units"][idx[-1]]["pause"] for _, idx in secs] == [False, True, True, True, True, False]
+    frames = {f["id"]: f for f in s["frames"]}
+    # intro: chart, the task list building up as each task is named, back to the chart
+    assert [u["show"] for u in s["units"][:3]] == ["01_full", "03_tasks_0", "03_overview"]
+    assert [c["at"] for c in s["units"][1]["then"]] == tasks
+    # each task: title over the chart, then the leader alone with the rows ringed, then teammates, then the cards
+    u = s["units"][3]
+    assert u["show"] == "04_persuading_title" and u["then"] == [{"show": "04_persuading_lead", "after": 1.8}]
+    lead = frames["04_persuading_lead"]
+    assert lead["focus"] == [leader] and lead["circles"] == [leader] and lead["rows"] == [0, 1, 3]
+    g = frames["04_persuading_g1"]
+    assert g["focus"][0] == leader and leader not in g["circles"] and g["title"] == "Persuading"
+    desc = frames["04_persuading_desc"]
+    assert desc["kind"] == "zoom" and desc["order"] == [0, 3, 1] and desc["title"] == "Persuading"
+    bridge = frames["10_bridge"]
+    assert [c["title"] for c in bridge["cards"]] == tasks and all(len(c["tips"]) == 4 for c in bridge["cards"])
+    assert s["units"][-1]["show"] == "12_descriptions"
     words = sum(len(u["text"].split()) for u in s["units"])
-    assert 250 < words < 900
+    assert 100 < words < 900
+
+
+def test_leader_tasks_can_be_chosen():
+    from studio.pipeline import teamlead
+    team = extract.extract(TED)
+    assert teamlead.parse_tasks("persuading;  driving innovation, , Making decisions, extra") == \
+        ["Persuading", "Driving innovation", "Making decisions"]
+    s = script.write_script(team, "leader", "Ted", ["Giving Feedback", "Making Decisions"])
+    assert [n for n, _ in script.sections(s["units"])][1:3] == ["Giving Feedback", "Making Decisions"]
+    prompt = FakeClaude.calls[-1]["messages"][0]["content"]
+    assert "exactly these, in this order and with these exact words: Giving Feedback, Making Decisions" in prompt
+    assert "blind spot" in prompt and "Ted: Independent-Interdependent 4" in prompt
 
 
 def test_team_script():
@@ -89,7 +123,7 @@ def test_claude_path_is_shaped_into_a_script(monkeypatch):
                            Unit(text="You sit toward Risk.", show="02_keiko", section="What stands out"),
                            Unit(text="More on that.", show="", section="")])
     monkeypatch.setattr(anthropic, "Anthropic", FakeAnthropic.returning(parsed))
-    s = script.write_script(team, "leader", "Keiko")
+    s = script.write_script(team, "team", None)
     prompt = FakeAnthropic.calls[0]["messages"][0]["content"]
     assert "Keiko: Independent-Interdependent 2" in prompt and "blind spot" in prompt
     assert s["frames"][0]["focus"] == "all" and s["frames"][1]["focus"] == ["Keiko"]

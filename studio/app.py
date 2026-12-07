@@ -139,6 +139,8 @@ def create():
     pid = db.q("INSERT INTO projects (name, kind, leader, status, created, updated) VALUES (?,?,?,?,?,?)",
                ("New video", kind, None, "working", now, now))
     f.save(db.project_dir(pid) / "screenshot.png")
+    from .pipeline import teamlead
+    db.write_json(pid, "brief.json", {"tasks": teamlead.parse_tasks(request.form.get("tasks", ""))})
     worker.enqueue(pid, "make")
     return redirect(url_for("project", pid=pid))
 
@@ -173,6 +175,7 @@ def project(pid):
     view = request.args.get("step") or "done"
     has_shot = (db.project_dir(pid) / "screenshot.png").exists()
     return render_template("project.html", p=p, values=values, script=script, videos=videos, job=job,
+                           brief=db.read_json(pid, "brief.json", {}),
                            view=view, words=words, alignment=alignment, has_shot=has_shot,
                            tab="country" if p["kind"] == "country" else "team")
 
@@ -256,6 +259,9 @@ def save_values(pid):
         flash("Pick who the leader is."); return redirect(url_for("project", pid=pid, step="values"))
     db.q("UPDATE projects SET kind=?, leader=?, name=?, updated=? WHERE id=?",
          (kind, leader, request.form.get("name") or p["name"], time.time(), pid))
+    if "tasks" in request.form:
+        from .pipeline import teamlead
+        db.write_json(pid, "brief.json", {"tasks": teamlead.parse_tasks(request.form.get("tasks", ""))})
     if request.form.get("action") == "script":
         db.set_status(pid, "working"); worker.enqueue(pid, "rescript")
         return redirect(url_for("project", pid=pid))
@@ -292,7 +298,7 @@ def save_script(pid):
     values = db.read_json(pid, "values.json")
     p = get_project(pid)
     s = _parse_script(request.form, [x["name"] for x in values["people"]], db.read_json(pid, "script.json"))
-    if p["kind"] == "country":
+    if any(f.get("kind") for f in s["frames"]):   # individual and team leader videos
         from .pipeline import country
         s = country.timed_changes(s)
     values["show_title"] = bool(request.form.get("show_title"))

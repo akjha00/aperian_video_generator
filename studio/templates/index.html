@@ -6,13 +6,15 @@
     <div class="row">
       <div style="flex:2"><label>Team profile screenshot</label><input type="file" name="screenshot" accept="image/png,image/jpeg,image/webp" required></div>
       <div><label>Kind of video</label>
-        <select name="kind">
-          <option value="leader">Suggestions for a team leader</option>
+        <select name="kind" onchange="document.getElementById('tasks-box').style.display=this.value==='leader'?'':'none'">
+          <option value="leader">Team leader</option>
           <option value="team">Team overview</option>
         </select></div>
       <div><button class="btn primary" {{ 'disabled' if missing_keys }}>Make the video</button></div>
     </div>
-    <p class="muted small" style="margin:10px 0 0">For a leader video, the leader is the person highlighted on the chart. The video takes a few minutes; you can upload more in the meantime.</p>
+    <div id="tasks-box" style="margin-top:10px"><label>Leadership tasks <span class="muted small">(optional: up to three, separated by commas; leave empty and Claude picks the three that fit the team best)</span></label>
+      <input type="text" name="tasks" placeholder="e.g. Persuading, Driving innovation, Creating a sense of urgency"></div>
+    <p class="muted small" style="margin:10px 0 0">For a team leader video, the leader is the person highlighted on the chart. It follows the "Joyce leading her team" module: the chart, three leadership tasks, the leader and then the teammates furthest away for each task, the dimension descriptions, and "Bridging the gaps". The video takes a few minutes; you can upload more in the meantime.</p>
   </form>
 </div>
 

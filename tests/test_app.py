@@ -43,7 +43,7 @@ def test_upload_to_video(client, fast_voice):
     page = client.get(f"/projects/{pid}").get_data(as_text=True)
     assert "Keiko&#39;s team" in page and "Module player" in page and "Download full video (MP4)" in page
     v = db.q("SELECT * FROM videos WHERE project_id=?", (pid,), one=True)
-    assert v["filename"] == "Suggestions for a Team Leader - Keiko v1.mp4" and v["duration"] > 15
+    assert v["filename"] == "Keiko leading the team persuading driving innovation and creating a sense of urgency v1.mp4" and v["duration"] > 15
     r = client.get(f"/projects/{pid}/videos/{v['id']}?download=1")
     assert r.status_code == 200 and r.mimetype == "video/mp4"
     assert "attachment" in r.headers["Content-Disposition"]
@@ -62,7 +62,7 @@ def test_upload_to_video(client, fast_voice):
     names = sorted(n.split("/", 1)[1] for n in z.namelist())
     assert "index.html" in names and "poster.jpg" in names and any(n.endswith(".mp4") for n in names)
     html = z.read(next(n for n in z.namelist() if n.endswith("index.html"))).decode()
-    assert 'src="Suggestions for a Team Leader - Keiko v1.mp4"' in html and "/projects/" not in html
+    assert 'src="Keiko leading the team persuading driving innovation and creating a sense of urgency v1.mp4"' in html and "/projects/" not in html
 
 
 @pytest.mark.slow

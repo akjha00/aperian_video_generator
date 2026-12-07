@@ -9,6 +9,7 @@ from studio import config
 from studio.pipeline.country import CountryScript, TaskSection
 from studio.pipeline.extract import CountryExtraction, Extraction, Person
 from studio.pipeline.script import Frame, Script, Unit
+from studio.pipeline.teamlead import TASK_CHOICES, Group, LeadScript, LeadTask
 
 SAMPLES = {
     "72d1e64c02cfb1a3e1938320b6b3be42f688638aaab405279e039ea88833bfc9": Extraction(
@@ -52,6 +53,8 @@ class FakeClaude:
             out = _script_answer(content)
         elif fmt is CountryScript:
             out = _country_script(content)
+        elif fmt is LeadScript:
+            out = _lead_script(content)
         else:
             raise AssertionError(f"unexpected request for {fmt}")
         return SimpleNamespace(stop_reason="end_turn", parsed_output=out)
@@ -96,6 +99,37 @@ def _country_script(prompt):
         closing=["None of these differences is a problem in itself. They only cause trouble if they are not "
                  "understood and you are not willing to make adjustments.",
                  f"Talk with {person} about these observations."])
+
+
+def _lead_script(prompt):
+    """A team leader script: the tasks given (or the first three choices), the leader, and two groups per task
+    made of the teammates furthest from the leader on the task's rows."""
+    m = re.search(r"exactly these, in this order and with these exact words: (.+?)\.\n", prompt)
+    tasks = m.group(1).split(", ") if m else TASK_CHOICES[:3]
+    leader = re.search(r"\n(\S+), the leader of this team", prompt).group(1)
+    others = re.search(r"The team members other than \S+: (.+?)\.\n", prompt).group(1).split(", ")
+    rows = [[0, 3, 1], [2], [3, 4]]
+    secs = []
+    for k, t in enumerate(tasks):
+        dims = rows[k % 3]
+        secs.append(LeadTask(
+            task=t, dims=dims, leader=f"When it comes to {t.lower()}, you are likely to move quickly.",
+            groups=[Group(people=others[:2], dims=dims[:1], text=f"{' and '.join(others[:2])} may want more time."),
+                    Group(people=others[2:3], dims=dims[-1:], text=f"{others[2] if len(others) > 2 else others[0]} may read it differently.")],
+            advice="Picture a new proposal. One suggestion for you is to share the background ahead of time.",
+            tips=["Share your proposal ahead of time", "Invite open challenge", "Collect ideas in writing",
+                  "Leave time to consult others"]))
+    return LeadScript(
+        tasks=tasks,
+        intro=f"Let's take a few minutes to look at your team, {leader}, and at what your profile might mean for some "
+              "common leadership tasks.",
+        tasks_intro="We'll look at three of them: " + ", ".join(tasks) + ".",
+        overview="You sit toward Independent and Risk, while much of the team sits further right.",
+        sections=secs, bridge="Here are the suggestions in one place.",
+        closing=["None of these placements is a problem in itself. Differences like these only cause trouble if they "
+                 "are not understood and you are not willing to make adjustments.",
+                 "As a leader, talk to your team about these observations, and ask them what other things they notice "
+                 "about the profile."])
 
 
 # Demo-mode wording, paraphrased from the GlobeSmart docs (studio/knowledge) to fit the wording rules.

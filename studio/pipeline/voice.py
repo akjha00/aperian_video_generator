@@ -103,6 +103,13 @@ def _then_cues(u, start, dur, alignment, after_main, main_at=None):
     return out
 
 
+def _push(cues, cue):
+    """Add a picture change, dropping earlier timed changes that would land after it (very short paragraphs)."""
+    while len(cues) > 1 and cues[-1]["start"] >= cue["start"] - 0.1:
+        cues.pop()
+    cues.append(cue)
+
+
 def _srt_time(t):
     ms = int(round(t * 1000)); h, ms = divmod(ms, 3600000); m, ms = divmod(ms, 60000); s, ms = divmod(ms, 1000)
     return f"{h:02d}:{m:02d}:{s:02d},{ms:03d}"
@@ -235,7 +242,7 @@ def narrate(pdir, script, voice_id=None, progress=lambda msg: None):
         d = e0 - s0
         if changes:
             cur = u["show"]
-            cues.append({"image": cur, "start": 0.0 if not cues else round((gap_start + start) / 2, 2)})
+            _push(cues, {"image": cur, "start": 0.0 if not cues else round((gap_start + start) / 2, 2)})
         extra_cues = _then_cues(u, start, d, alignment, cues[-1]["start"] if cues else 0.0,
                                 cues[-1]["start"] if changes and cues else None)
         if extra_cues:
@@ -263,7 +270,7 @@ def align_uploaded(pdir, script, mp3_path):
     for u in res:
         timeline.append({"start": round(u["start"], 2), "end": round(u["end"], 2)})
         if u.get("show") and u["show"] != cur:
-            cur = u["show"]; cues.append({"image": cur, "start": round(u["start"] if cues else 0.0, 2)})
+            cur = u["show"]; _push(cues, {"image": cur, "start": round(u["start"] if cues else 0.0, 2)})
         extra = _then_cues(u, u["start"], u["end"] - u["start"], None, cues[-1]["start"] if cues else 0.0,
                            cues[-1]["start"] if u.get("show") and cues else None)
         if extra:

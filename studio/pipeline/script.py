@@ -177,7 +177,10 @@ def default_pauses(units):
         units[idx[-1]]["pause"] = True
 
 
-def write_script(team: dict, kind: str, leader: str | None) -> dict:
+def write_script(team: dict, kind: str, leader: str | None, tasks=None) -> dict:
+    if kind == "leader" and leader:   # the leader video follows the "Joyce leading her team" module
+        from . import teamlead
+        return teamlead.write_script({**team, "leader": leader}, leader, tasks)
     names = [p["name"] for p in team["people"]]
     shape = LEADER_SHAPE.format(leader=leader) if kind == "leader" else TEAM_SHAPE
     prompt = f"""Write the narration script for a short narrated video about this team's GlobeSmart Profile.
