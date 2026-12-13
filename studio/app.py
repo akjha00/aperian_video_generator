@@ -1,17 +1,26 @@
 """Team Video Studio: a small web app that turns a team profile screenshot into a narrated video."""
+import datetime
+import hashlib
+import hmac
 import importlib.util
 import re
 import shutil
 import time
 
-from flask import Flask, abort, flash, jsonify, redirect, render_template, request, send_file, url_for
+from flask import Flask, abort, flash, jsonify, redirect, render_template, request, send_file, session, url_for
 
 from . import config, db, worker
 from .pipeline import module, render
 
 app = Flask(__name__)
+if config.HOSTED:   # behind Render's proxy: trust its https and client-address headers
+    from werkzeug.middleware.proxy_fix import ProxyFix
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 app.secret_key = config.SECRET_KEY
 app.config["MAX_CONTENT_LENGTH"] = 60 * 1024 * 1024
+app.config["PERMANENT_SESSION_LIFETIME"] = datetime.timedelta(days=30)
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = config.HOSTED   # Render serves the app over https
 
 STEPS = [("done", "Video"), ("values", "Values"), ("script", "Script")]
 BUSY = {"working": "Making the video"}
@@ -46,7 +55,62 @@ def get_project(pid):
 @app.context_processor
 def globals_():
     return {"missing_keys": config.missing_keys(), "DIMS": config.DIMS, "STEPS": STEPS, "BUSY": BUSY,
-            "ai_name": config.ai_name(), "TOPICS": config.ADVICE_TOPICS}
+            "ai_name": config.ai_name(), "TOPICS": config.ADVICE_TOPICS, "HOSTED": config.HOSTED,
+            "keys_place": config.keys_place(), "where_keys_go": config.where_keys_go,
+            "signed_in": bool(config.PASSWORD) and session.get("ok") == _pw_tag()}
+
+
+# ------------------------------------------------------------------ sign-in
+
+def _pw_tag():
+    """Changes when the password changes, so changing STUDIO_PASSWORD signs everyone out."""
+    return hmac.new(config.SECRET_KEY.encode(), config.PASSWORD.encode(), hashlib.sha256).hexdigest()[:16]
+
+
+OPEN = {"login", "healthz", "static"}
+
+
+@app.before_request
+def require_sign_in():
+    if request.endpoint in OPEN:
+        return None
+    if not config.PASSWORD:
+        if config.HOSTED:   # never run open on the internet
+            return render_template("login.html", no_password=True), 503
+        return None
+    if session.get("ok") == _pw_tag():
+        return None
+    if request.method == "GET" and not request.path.endswith("/status"):
+        return redirect(url_for("login", next=request.full_path.rstrip("?")))
+    abort(401)
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if not config.PASSWORD:
+        if config.HOSTED:
+            return render_template("login.html", no_password=True), 503
+        return redirect(url_for("index"))
+    wrong = False
+    if request.method == "POST":
+        if hmac.compare_digest(request.form.get("password", "").encode(), config.PASSWORD.encode()):
+            session.clear(); session.permanent = True; session["ok"] = _pw_tag()
+            nxt = request.args.get("next", "")
+            return redirect(nxt if nxt.startswith("/") and not nxt.startswith("//") else url_for("index"))
+        time.sleep(1.5)   # slows down guessing
+        wrong = True
+    return render_template("login.html", wrong=wrong), (401 if wrong else 200)
+
+
+@app.post("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("login"))
+
+
+@app.get("/healthz")
+def healthz():
+    return "ok"
 
 
 @app.template_filter("ago")
@@ -88,8 +152,8 @@ def country_index():
 
 def _keys_ok(back):
     if config.missing_keys():
-        flash("Add your keys first: " + " and ".join(config.missing_keys()) + " missing from the .env file. "
-              "Open the .env file in the team-video-studio folder, add the key, then stop the app (Ctrl+C) and start it again.")
+        flash("Add your keys first: " + " and ".join(config.missing_keys()) + f" missing from {config.keys_place()}. "
+              + config.where_keys_go())
         return False
     return True
 
@@ -341,7 +405,7 @@ def save_script(pid):
         uploading = bool(request.files.get("narration") and request.files["narration"].filename)
         if config.missing_keys(voice=not uploading):
             flash("Add your keys first: " + " and ".join(config.missing_keys(voice=not uploading)) +
-                  " missing from the .env file. Open the .env file in the team-video-studio folder, add the key, then stop the app (Ctrl+C) and start it again.")
+                  f" missing from {config.keys_place()}. " + config.where_keys_go())
             return redirect(url_for("project", pid=pid, step="script"))
         params = {"voice_id": request.form.get("voice_id", "").strip() or None,
                   "captions": bool(request.form.get("captions")),

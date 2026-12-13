@@ -27,6 +27,13 @@ voices it with ElevenLabs and renders the video in the background. If the screen
 After a video is made you can still change the values or the script and make a new version ("Change
 something" under the video), but you don't have to. Every version is kept to watch or download later.
 
+## Put it online
+
+To host the studio on the internet with a password, follow [DEPLOY-ON-RENDER.md](DEPLOY-ON-RENDER.md). The
+repository has a `Dockerfile` (with ffmpeg and the chart fonts) and a Render Blueprint, `render.yaml`. On a server,
+keys come from the host's environment settings instead of `.env`, `STUDIO_PASSWORD` turns on the sign-in page, and
+videos and the database are kept in `STUDIO_DATA_DIR` (the Render disk).
+
 ## Run it on your computer
 
 You need Python 3.10 or newer (3.12 recommended) and ffmpeg. The Python that comes with macOS (3.9) is too old.

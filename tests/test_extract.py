@@ -163,5 +163,5 @@ def test_gemini_unknown_model_says_how_to_fix_it(monkeypatch):
         raise errors.ClientError(404, {"error": {"code": 404, "message": "This model is no longer available to new "
                                                  "users.", "status": "NOT_FOUND"}})
     monkeypatch.setattr(genai, "Client", lambda **kw: SimpleNamespace(models=SimpleNamespace(generate_content=not_found)))
-    with pytest.raises(config.SetupProblem, match="Set GEMINI_MODEL in the .env file"):
+    with pytest.raises(config.SetupProblem, match="Open the .env file in the team-video-studio folder, change GEMINI_MODEL"):
         extract.extract(TED)

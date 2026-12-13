@@ -52,7 +52,50 @@ if ELEVENLABS_VOICE_ID in ("", _OLD_EXAMPLE_VOICE):
 ELEVENLABS_MODEL = os.environ.get("ELEVENLABS_MODEL", "eleven_multilingual_v2")
 
 DATA_DIR = pathlib.Path(os.environ.get("STUDIO_DATA_DIR", ROOT / "data")).resolve()
-SECRET_KEY = os.environ.get("STUDIO_SECRET_KEY", "dev-only-change-me")
+
+# Hosted on Render (Render sets RENDER=true) or another server (STUDIO_HOSTED=1): keys live in the host's
+# environment settings instead of .env, and a password is required.
+HOSTED = bool(os.environ.get("RENDER") or os.environ.get("STUDIO_HOSTED"))
+# The shared sign-in password. Empty on your own computer = no sign-in. On a server it must be set.
+PASSWORD = os.environ.get("STUDIO_PASSWORD", "")
+
+
+def _secret_key():
+    """STUDIO_SECRET_KEY, or a random key made once and kept in the data folder (so sign-ins survive restarts)."""
+    key = os.environ.get("STUDIO_SECRET_KEY", "").strip()
+    if key and key != "change-me":
+        return key
+    import secrets
+    path = DATA_DIR / ".secret_key"
+    try:
+        saved = path.read_text().strip()
+        if saved:
+            return saved
+    except OSError:
+        pass
+    key = secrets.token_hex(32)
+    try:
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        path.write_text(key)
+    except OSError:
+        pass
+    return key
+
+
+SECRET_KEY = _secret_key()
+
+
+def where_keys_go(key_name="the key"):
+    """How to add a missing key, for wherever the app is running."""
+    if HOSTED:
+        return ("On Render, open this service, go to Environment, add " + key_name +
+                " and save; the app restarts by itself with the new key.")
+    return ("Open the .env file in the team-video-studio folder, add " + key_name +
+            ", then stop the app (Ctrl+C) and start it again.")
+
+
+def keys_place():
+    return "the Render environment settings" if HOSTED else "the .env file"
 
 
 def _settings_path():
@@ -99,7 +142,7 @@ def has_key(name):
 
 
 class MissingKey(Exception):
-    """A key the app needs is not in .env; the message is shown to the person as it is."""
+    """A key the app needs is missing; the message is shown to the person as it is."""
 
 
 class SetupProblem(MissingKey):
@@ -121,9 +164,8 @@ def require_keys(voice=True):
     missing = missing_keys(voice)
     if missing:
         raise MissingKey("The app can't make videos yet because " + " and ".join(missing) +
-                         (" is" if len(missing) == 1 else " are") + " missing from the .env file. "
-                         "Open the .env file in the team-video-studio folder, add the key, then stop the app (Ctrl+C) "
-                         "and start it again.")
+                         (" is" if len(missing) == 1 else " are") + f" missing from {keys_place()}. "
+                         + where_keys_go())
 
 DIMS = [("Independent", "Interdependent"), ("Egalitarianism", "Status"), ("Risk", "Certainty"),
         ("Direct", "Indirect"), ("Task", "Relationship")]

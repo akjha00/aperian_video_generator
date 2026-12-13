@@ -59,8 +59,9 @@ def _gemini(prompt, model_cls, image):
     except errors.ClientError as e:
         if getattr(e, "code", None) == 404:
             raise config.SetupProblem(f"Gemini doesn't offer the model {config.GEMINI_MODEL} to this API key. Set "
-                               "GEMINI_MODEL in the .env file to a current model (see ai.google.dev, Models), then "
-                               "stop the app (Ctrl+C) and start it again. Google said: " + str(e)[:300]) from None
+                               "GEMINI_MODEL to a current model (see ai.google.dev, Models). "
+                               + config.where_keys_go("GEMINI_MODEL").replace("add GEMINI_MODEL", "change GEMINI_MODEL")
+                               + " Google said: " + str(e)[:300]) from None
         raise
     text = getattr(resp, "text", None)
     if not text:   # blocked, or no answer

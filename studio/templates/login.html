@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Sign in · Team Video Studio{% endblock %}
+{% block body %}
+<div class="card" style="max-width:420px;margin:40px auto">
+  {% if no_password %}
+  <h2>Almost ready</h2>
+  <p style="margin-bottom:0">This studio is on a server, so it needs a password before anyone can use it.
+    On Render, open this service, go to <strong>Environment</strong>, add <code>STUDIO_PASSWORD</code> with the password
+    you want to use, and save. The app restarts by itself.</p>
+  {% else %}
+  <h2>Sign in</h2>
+  {% if wrong %}<div class="error" style="margin-bottom:12px">That password isn't right. Try again.</div>{% endif %}
+  <form method="post">
+    <label class="small muted" for="pw">Password</label>
+    <input id="pw" type="password" name="password" autocomplete="current-password" autofocus required
+           style="display:block;width:100%;margin:4px 0 14px;font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px 10px">
+    <button class="btn primary">Sign in</button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

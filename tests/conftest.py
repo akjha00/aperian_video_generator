@@ -56,6 +56,8 @@ def fake_services(monkeypatch, tmp_path):
     monkeypatch.delenv("AI_PROVIDER", raising=False)
     monkeypatch.setattr(config, "ELEVENLABS_API_KEY", "test-key-not-real")
     monkeypatch.setattr(config, "DATA_DIR", tmp_path / "data")
+    monkeypatch.setattr(config, "HOSTED", False)     # as on your own computer: no sign-in, keys in .env
+    monkeypatch.setattr(config, "PASSWORD", "")
     FakeClaude.calls = []
     monkeypatch.setattr(anthropic, "Anthropic", FakeClaude)
     from google import genai

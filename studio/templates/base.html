@@ -51,16 +51,20 @@
 <body>
 <header class="top">
   <a class="brand" href="{{ url_for('index') }}">Team Video Studio</a>
+  {% set bare = request.endpoint == 'login' or no_password %}
+  {% if not bare %}
   <nav><a href="{{ url_for('index') }}" class="{{ 'on' if tab == 'team' }}">Team</a>
     <a href="{{ url_for('country_index') }}" class="{{ 'on' if tab == 'country' }}">Individual</a>
-    <a href="{{ url_for('settings') }}" class="{{ 'on' if tab == 'settings' }}">Settings</a></nav>
+    <a href="{{ url_for('settings') }}" class="{{ 'on' if tab == 'settings' }}">Settings</a>
+    {% if signed_in %}<form method="post" action="{{ url_for('logout') }}" style="display:inline;margin:0">
+      <button style="background:none;border:0;padding:4px 0;color:var(--muted);font:inherit;cursor:pointer">Sign out</button></form>{% endif %}</nav>
+  {% endif %}
 </header>
 <main>
-  {% if missing_keys %}
+  {% if missing_keys and not bare %}
   <div class="error"><strong>The app can't make videos yet.</strong> {{ missing_keys|join(' and ') }}
-    {{ 'is' if missing_keys|length == 1 else 'are' }} missing from the <code>.env</code> file.
-    Open the <code>.env</code> file in the team-video-studio folder, add the key (for example <code>{{ missing_keys[0] }}=...</code>),
-    then stop the app (Ctrl+C) and start it again.</div>
+    {{ 'is' if missing_keys|length == 1 else 'are' }} missing from {{ keys_place }}.
+    {{ where_keys_go() }}</div>
   {% endif %}
   {% with msgs = get_flashed_messages() %}{% for m in msgs %}<div class="flash">{{ m }}</div>{% endfor %}{% endwith %}
   {% block body %}{% endblock %}
