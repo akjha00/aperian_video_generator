@@ -1,0 +1,11 @@
+{# The client's advice pull-down: tick up to `limit` topics; none ticked lets the AI choose. #}
+{% macro topic_picker(selected, limit, auto_text) %}
+<details class="picker" data-limit="{{ limit }}" data-empty="{{ auto_text }}">
+  <summary><span class="picked">{{ selected|join(', ') if selected else auto_text }}</span></summary>
+  <div class="opts">
+    {% for t in TOPICS %}<label class="opt"><input type="checkbox" name="tasks" value="{{ t }}" {{ 'checked' if t in (selected or []) }}> {{ t }}</label>{% endfor %}
+    <p class="muted small" style="margin:6px 0 0">Pick up to {{ limit }}. Leave them all unticked and {{ ai_name }} chooses.</p>
+  </div>
+</details>
+<input type="hidden" name="topics_sent" value="1">
+{% endmacro %}

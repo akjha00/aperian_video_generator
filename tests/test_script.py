@@ -38,8 +38,8 @@ def test_leader_script(shot, leader):
     names = [p["name"] for p in team["people"]]
     s = script.write_script(team, "leader", leader)
     check_script(s, names)
-    tasks = ["Persuading", "Driving Innovation", "Creating a Sense of Urgency"]
-    assert s["title"] == f"{leader} leading the team: persuading, driving innovation and creating a sense of urgency"
+    tasks = ["Building Trust", "Obtaining Input", "Giving Feedback"]   # none picked: the AI chooses three
+    assert s["title"] == f"{leader} leading the team: building trust, obtaining input and giving feedback"
     assert s["units"][0]["text"].startswith(f"Let's take a few minutes to look at your team, {leader},")
     assert "None of these placements is a problem in itself." in " ".join(u["text"] for u in s["units"])
     assert [n for n, _ in script.sections(s["units"])] == ["Introduction", *tasks, "Bridging the gaps", "Closing"]
@@ -51,13 +51,13 @@ def test_leader_script(shot, leader):
     assert [c["at"] for c in s["units"][1]["then"]] == tasks
     # each task: title over the chart, then the leader alone with the rows ringed, then teammates, then the cards
     u = s["units"][3]
-    assert u["show"] == "04_persuading_title" and u["then"] == [{"show": "04_persuading_lead", "after": 1.8}]
-    lead = frames["04_persuading_lead"]
+    assert u["show"] == "04_building_trust_title" and u["then"] == [{"show": "04_building_trust_lead", "after": 1.8}]
+    lead = frames["04_building_trust_lead"]
     assert lead["focus"] == [leader] and lead["circles"] == [leader] and lead["rows"] == [0, 1, 3]
-    g = frames["04_persuading_g1"]
-    assert g["focus"][0] == leader and leader not in g["circles"] and g["title"] == "Persuading"
-    desc = frames["04_persuading_desc"]
-    assert desc["kind"] == "zoom" and desc["order"] == [0, 3, 1] and desc["title"] == "Persuading"
+    g = frames["04_building_trust_g1"]
+    assert g["focus"][0] == leader and leader not in g["circles"] and g["title"] == "Building Trust"
+    desc = frames["04_building_trust_desc"]
+    assert desc["kind"] == "zoom" and desc["order"] == [0, 3, 1] and desc["title"] == "Building Trust"
     bridge = frames["10_bridge"]
     assert [c["title"] for c in bridge["cards"]] == tasks and all(len(c["tips"]) == 4 for c in bridge["cards"])
     assert s["units"][-1]["show"] == "12_descriptions"
@@ -68,12 +68,14 @@ def test_leader_script(shot, leader):
 def test_leader_tasks_can_be_chosen():
     from studio.pipeline import teamlead
     team = extract.extract(TED)
-    assert teamlead.parse_tasks("persuading;  driving innovation, , Making decisions, extra") == \
-        ["Persuading", "Driving innovation", "Making decisions"]
-    s = script.write_script(team, "leader", "Ted", ["Giving Feedback", "Making Decisions"])
-    assert [n for n, _ in script.sections(s["units"])][1:3] == ["Giving Feedback", "Making Decisions"]
+    # older projects kept typed tasks; they still work
+    assert teamlead.parse_tasks("persuading;  driving innovation, , Making decisions, extra, more") == \
+        ["Persuading", "Driving innovation", "Making decisions", "Extra"]
+    s = script.write_script(team, "leader", "Ted", ["Giving Feedback", "Managing Meetings"])
+    assert [n for n, _ in script.sections(s["units"])][1:3] == ["Giving Feedback", "Managing Meetings"]
     prompt = FakeClaude.calls[-1]["messages"][0]["content"]
-    assert "exactly these, in this order and with these exact words: Giving Feedback, Making Decisions" in prompt
+    assert "exactly these, in this order and with these exact words: Giving Feedback, Managing Meetings" in prompt
+    assert "two common leadership tasks" in prompt
     assert "blind spot" in prompt and "Ted: Independent-Interdependent 4" in prompt
 
 
@@ -162,7 +164,7 @@ def test_country_script_shape():
     assert s["units"][-1]["show"] == "12_descriptions"
     names = [n for n, _ in script.sections(s["units"])]
     assert names == ["Introduction", "Common tasks for managers", "Building Trust", "Obtaining Input",
-                     "Giving Feedback", "Delegating Tasks", "Making Decisions", "Bridging the gaps", "Closing"]
+                     "Giving Feedback", "Persuading", "Managing Meetings", "Bridging the gaps", "Closing"]
     paused = [n for n, idx in script.sections(s["units"]) if s["units"][idx[-1]]["pause"]]
     assert paused == names[2:8]           # after each task and after the summary, as in the example module
     bridge = next(f for f in s["frames"] if f.get("kind") == "bridge")
@@ -171,8 +173,8 @@ def test_country_script_shape():
 
 def test_country_prompt_uses_the_docs_and_allows_the_country(monkeypatch):
     from studio.pipeline import country
-    prompt = country.prompt_for(brazil("colleague"))   # every individual video uses the manager tasks for now
-    assert "Delegating Tasks" in prompt and "Running Meetings" not in prompt and "you manage Antonio" in prompt
+    prompt = country.prompt_for(brazil("colleague"))   # every individual video uses the manager format for now
+    assert "choose the 5 tasks, from this list" in prompt and "Delegating Tasks" in prompt and "you manage Antonio" in prompt
     assert "Mention Brazil only as the country profile" in prompt
     assert "Never mention a country" not in prompt
     assert "country profile is an average" in prompt and "How do I derive my identity?" in prompt
@@ -197,3 +199,17 @@ def test_timed_changes_land_when_the_words_are_spoken():
     align = {"characters": chars, "character_start_times_seconds": [i * 0.1 for i in range(len(chars))]}
     cues = voice._then_cues(u, 10.0, 5.0, align, 9.5, main_at=9.5)
     assert cues == [{"image": "a", "start": 10.6}, {"image": "b", "start": 12.7}, {"image": "c", "start": 12.82}]
+
+
+def test_focus_people_shape_the_prompts():
+    from studio.pipeline import teamlead
+    team = extract.extract(KEIKO)
+    prompt = teamlead.prompt_for({**team, "leader": "Keiko"}, "Keiko", [], ["Lisa", "Janet", "Keiko", "Ghost"])
+    assert "asked for this analysis to focus on Janet and Lisa." in prompt
+    assert "choose the three leadership tasks where the gaps between Keiko and the teammates named below" in prompt
+    s = script.write_script(team, "team", None, focus=["Lisa"])
+    prompt = FakeClaude.calls[-1]["messages"][0]["content"]
+    assert "this analysis was asked to focus on Lisa" in prompt
+    check_script(s, [p["name"] for p in team["people"]])
+    script.write_script(team, "team", None)
+    assert "asked to focus" not in FakeClaude.calls[-1]["messages"][0]["content"]

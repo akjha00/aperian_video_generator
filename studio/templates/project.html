@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_pickers.html" import topic_picker with context %}
 {% block title %}{{ p.name }} · Team Video Studio{% endblock %}
 {% block body %}
 {% set busy = p.status in BUSY %}
@@ -15,6 +16,7 @@
 </div>{% endif %}
 
 {% if p.error and not (p.status == 'failed' and not videos) %}<div class="error">{{ p.error }}</div>{% endif %}
+{% if brief.focus_missing and not busy %}<div class="flash">{{ brief.focus_missing|join(', ') }} {{ 'was' if brief.focus_missing|length == 1 else 'were' }} not found on the chart, so the video doesn't focus on {{ 'them' }}.{% if brief.focus %} It focuses on {{ brief.focus|join(', ') }}.{% endif %} You can change this under Values.</div>{% endif %}
 
 {% if busy %}
 <div class="card" id="busy"><span class="spinner"></span><strong>Making the video…</strong>
@@ -55,6 +57,8 @@
     <div><label>Their first name</label><input type="text" name="person" value="{{ values.person }}"></div>
     <div><label>Refer to them as</label><select name="pronoun">{% for k, l in [('he','he / him'),('she','she / her'),('they','they / them')] %}<option value="{{ k }}" {{ 'selected' if values.pronoun == k }}>{{ l }}</option>{% endfor %}</select></div>
   </div>
+  <div style="margin-top:14px;max-width:560px"><label>What specific advice would you like to see regarding the person(s) or culture(s) with which you are comparing?</label>
+    {{ topic_picker(brief.tasks or [], 5, 'Let ' ~ ai_name ~ ' choose five') }}</div>
 </div>
 <p class="row"><button class="btn" name="action" value="save">Save</button>
   <button class="btn primary" name="action" value="script">Save and make a new version</button></p>
@@ -93,8 +97,15 @@
       <option value="team" {{ 'selected' if p.kind=='team' }}>Team overview</option></select></div>
     <div id="lb2" style="{{ '' if p.kind=='leader' else 'display:none' }}"><label>Leader</label><select name="leader">
       {% for person in values.people %}<option {{ 'selected' if person.name == p.leader }}>{{ person.name }}</option>{% endfor %}</select></div>
-    <div id="lt2" style="flex:2;{{ '' if p.kind=='leader' else 'display:none' }}"><label>Leadership tasks <span class="muted small">(up to three, separated by commas; leave empty to let Claude choose)</span></label>
-      <input type="text" name="tasks" value="{{ (brief.tasks or [])|join(', ') }}" placeholder="e.g. Persuading, Driving innovation, Creating a sense of urgency"></div>
+  </div>
+  <div class="row" style="margin-top:14px;align-items:flex-start">
+    <div id="lt2" style="flex:1;{{ '' if p.kind=='leader' else 'display:none' }}"><label>If you are leading the team, what specific advice would you like to see?</label>
+      {{ topic_picker(brief.tasks or [], 4, 'Let ' ~ ai_name ~ ' choose three') }}
+      {% set legacy = (brief.tasks or [])|reject('in', TOPICS)|list %}
+      {% if legacy %}<span class="muted small">Earlier typed tasks: {{ legacy|join(', ') }}. Saving replaces them with what is ticked here.</span>{% endif %}</div>
+    <div style="flex:1"><label>Are there certain people on the team you would like to focus this analysis on?</label>
+      {% for person in values.people %}<label class="check"><input type="checkbox" name="focus" value="{{ person.name }}" {{ 'checked' if person.name in (brief.focus or []) }}> {{ person.name }}</label>{% endfor %}
+      <div class="muted small">Leave them all unticked to look at the whole team. The leader is always included.</div></div>
   </div>
 </div>
 <p class="row"><button class="btn" name="action" value="save">Save</button>

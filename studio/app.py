@@ -45,7 +45,8 @@ def get_project(pid):
 
 @app.context_processor
 def globals_():
-    return {"missing_keys": config.missing_keys(), "DIMS": config.DIMS, "STEPS": STEPS, "BUSY": BUSY}
+    return {"missing_keys": config.missing_keys(), "DIMS": config.DIMS, "STEPS": STEPS, "BUSY": BUSY,
+            "ai_name": config.ai_name(), "TOPICS": config.ADVICE_TOPICS}
 
 
 @app.template_filter("ago")
@@ -104,6 +105,7 @@ def create_country():
     if not person:
         flash("Add the name of the person you work with."); return redirect(url_for("country_index"))
     info = {"person": person, "pronoun": form.get("pronoun", "they"), "relation": "manage"}
+    tasks = country.chosen_tasks(form.getlist("tasks"))
     typed = None
     if not (f and f.filename):
         try:
@@ -123,6 +125,7 @@ def create_country():
     else:
         f.save(db.project_dir(pid) / "screenshot.png")
     db.write_json(pid, "person.json", info)
+    db.write_json(pid, "brief.json", {"tasks": tasks})
     worker.enqueue(pid, "make")
     return redirect(url_for("project", pid=pid))
 
@@ -140,7 +143,9 @@ def create():
                ("New video", kind, None, "working", now, now))
     f.save(db.project_dir(pid) / "screenshot.png")
     from .pipeline import teamlead
-    db.write_json(pid, "brief.json", {"tasks": teamlead.parse_tasks(request.form.get("tasks", ""))})
+    focus = " ".join(request.form.get("focus", "").split())[:300]
+    db.write_json(pid, "brief.json", {"tasks": config.pick_topics(request.form.getlist("tasks"), teamlead.MAX_TASKS),
+                                      "focus_typed": focus})
     worker.enqueue(pid, "make")
     return redirect(url_for("project", pid=pid))
 
@@ -159,6 +164,24 @@ def delete(pid):
     db.q("DELETE FROM projects WHERE id=?", (pid,))
     shutil.rmtree(db.project_dir(pid), ignore_errors=True)
     flash("Project deleted."); return redirect(url_for("index"))
+
+
+# ------------------------------------------------------------------ settings
+
+@app.get("/settings")
+def settings():
+    keys = {name: config.has_key(name) for name in ("ANTHROPIC_API_KEY", "GEMINI_API_KEY", "ELEVENLABS_API_KEY")}
+    return render_template("settings.html", provider=config.ai_provider(), keys=keys, tab="settings",
+                           models={"claude": config.CLAUDE_MODEL, "gemini": config.GEMINI_MODEL})
+
+
+@app.post("/settings")
+def save_settings():
+    choice = request.form.get("ai", "")
+    if choice in config.PROVIDERS:
+        config.set_ai_provider(choice)
+        flash(f"Videos will now be written with {config.PROVIDERS[choice]}.")
+    return redirect(url_for("settings"))
 
 
 # ------------------------------------------------------------------ one project
@@ -236,6 +259,9 @@ def _save_country_values(pid, p):
                             form.get("person", old.get("person", "")), form.get("pronoun", old.get("pronoun", "they")),
                             "manage", old.get("notes", ""))
     db.write_json(pid, "values.json", v)
+    if form.get("topics_sent"):
+        db.write_json(pid, "brief.json", {**db.read_json(pid, "brief.json", {}),
+                                          "tasks": country.chosen_tasks(form.getlist("tasks"))})
     db.q("UPDATE projects SET name=?, leader=?, updated=? WHERE id=?", (country.title_for(v), v["person"], time.time(), pid))
     if form.get("action") == "script":
         db.set_status(pid, "working"); worker.enqueue(pid, "rescript")
@@ -259,9 +285,12 @@ def save_values(pid):
         flash("Pick who the leader is."); return redirect(url_for("project", pid=pid, step="values"))
     db.q("UPDATE projects SET kind=?, leader=?, name=?, updated=? WHERE id=?",
          (kind, leader, request.form.get("name") or p["name"], time.time(), pid))
-    if "tasks" in request.form:
+    if request.form.get("topics_sent"):
         from .pipeline import teamlead
-        db.write_json(pid, "brief.json", {"tasks": teamlead.parse_tasks(request.form.get("tasks", ""))})
+        names = [x["name"] for x in people]
+        db.write_json(pid, "brief.json", {
+            "tasks": config.pick_topics(request.form.getlist("tasks"), teamlead.MAX_TASKS),
+            "focus": [n for n in names if n in request.form.getlist("focus")]})
     if request.form.get("action") == "script":
         db.set_status(pid, "working"); worker.enqueue(pid, "rescript")
         return redirect(url_for("project", pid=pid))

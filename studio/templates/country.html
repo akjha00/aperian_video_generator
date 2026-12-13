@@ -1,10 +1,11 @@
 {% extends "base.html" %}
+{% from "_pickers.html" import topic_picker with context %}
 {% block title %}Individual · Team Video Studio{% endblock %}
 {% block body %}
 <div class="card">
   <h2>Make an individual video</h2>
   <p class="muted" style="margin-top:0">For one person: your own GlobeSmart Profile next to a country profile, for working with someone from
-    that country. The video zooms into the dimension descriptions for five common tasks, ends with "Bridging the gaps",
+    that country. The video zooms into the dimension descriptions for the advice topics you pick (or five that {{ ai_name }} picks), ends with "Bridging the gaps",
     and plays as a module with a Continue button after each task.</p>
   <form method="post" action="{{ url_for('create_country') }}" enctype="multipart/form-data">
     <div class="row">
@@ -13,6 +14,8 @@
       <div><label>Their first name</label><input type="text" name="person" placeholder="e.g. Antonio" required></div>
       <div><label>Refer to them as</label><select name="pronoun"><option value="he">he / him</option><option value="she">she / her</option><option value="they" selected>they / them</option></select></div>
     </div>
+    <div style="margin-top:12px;max-width:560px"><label>What specific advice would you like to see regarding the person(s) or culture(s) with which you are comparing?</label>
+      {{ topic_picker([], 5, 'Let ' ~ ai_name ~ ' choose five') }}</div>
     <details style="margin-top:12px"><summary class="small">No screenshot? Type the placements instead</summary>
       <p class="muted small">0 is the left end of a track, 100 the right end.</p>
       <div class="row" style="margin-bottom:8px"><div><label>Country</label><input type="text" name="country" placeholder="e.g. Brazil"></div></div>

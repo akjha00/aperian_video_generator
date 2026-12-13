@@ -1,5 +1,4 @@
 """Step 1: read names, chart colours and 0-100 placements from a team profile screenshot."""
-import base64
 from typing import List
 
 from pydantic import BaseModel
@@ -78,35 +77,13 @@ def check(ex: Extraction):
                                        "all five rows of the chart.")
 
 
-def _media_type(data):
-    if data[:3] == b"\xff\xd8\xff":
-        return "image/jpeg"
-    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
-        return "image/webp"
-    if data[:6] in (b"GIF87a", b"GIF89a"):
-        return "image/gif"
-    return "image/png"
-
-
 def _read(image_path, prompt, model_cls):
-    """Ask Claude to read a screenshot into model_cls."""
-    config.require_keys(voice=False)
-    data = open(image_path, "rb").read()
-    import anthropic
-    client = anthropic.Anthropic(api_key=config.ANTHROPIC_API_KEY)
-    resp = client.messages.parse(
-        model=config.CLAUDE_MODEL,
-        max_tokens=16000,
-        output_config={"effort": "high"},
-        messages=[{"role": "user", "content": [
-            {"type": "image", "source": {"type": "base64", "media_type": _media_type(data),
-                                         "data": base64.standard_b64encode(data).decode()}},
-            {"type": "text", "text": prompt}]}],
-        output_format=model_cls,
-    )
-    if resp.stop_reason == "refusal" or resp.parsed_output is None:
+    """Ask the AI chosen in Settings to read a screenshot into model_cls."""
+    from . import ai
+    out = ai.parse(prompt, model_cls, image=open(image_path, "rb").read())
+    if out is None:
         raise UnreadableScreenshot("This screenshot couldn't be read. Try a clearer, uncropped screenshot.")
-    return resp.parsed_output
+    return out
 
 
 def extract(image_path) -> dict:

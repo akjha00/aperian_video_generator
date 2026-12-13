@@ -1,6 +1,6 @@
 """The team leader video, in the format of the client's "Joyce leading her team" module.
 
-It opens on the whole team's chart, lists three common leadership tasks (each appears as it is named), and goes
+It opens on the whole team's chart, lists the leadership tasks chosen (or three the AI picks) (each appears as it is named), and goes
 back to the chart. Then, for each task: the task's title over the chart; the leader alone, with the rows that
 matter highlighted and the leader's markers ringed; the teammates who sit furthest away, a few at a time, ringed
 on those rows; and the descriptions of those dimensions, lifted off the descriptions page. It ends on "Bridging the
@@ -16,9 +16,9 @@ from .. import config
 from .country import timed_changes
 from .script import WORDING_RULES, _background, _team_text, ask, normalise, sections
 
-TASK_CHOICES = ["Persuading", "Driving Innovation", "Creating a Sense of Urgency", "Building Trust",
-                "Giving Feedback", "Delegating Tasks", "Making Decisions", "Running Meetings", "Obtaining Input",
-                "Resolving Conflict", "Setting Goals", "Leading Change"]
+TASK_CHOICES = config.ADVICE_TOPICS   # the client's seven advice topics
+MAX_TASKS = 4        # the most topics one leader video covers (the module has three; four stays under five minutes)
+AUTO_TASKS = 3       # how many the AI picks when none are chosen
 LIST_TITLE = "Common leadership tasks"
 STEPS = (0.0, 0.4, 0.75)   # the description cards lifting off the page
 
@@ -48,14 +48,22 @@ class LeadScript(BaseModel):
     closing: List[str]
 
 
-def parse_tasks(text):
-    """The tasks typed on the upload form ("Persuading, Driving innovation; ..."): up to three, tidied."""
+def parse_tasks(text, limit=MAX_TASKS):
+    """Tasks as a list, tidied: from the pull-down (a list) or from older projects, where they were typed
+    ("Persuading, Driving innovation; ...")."""
+    items = text if isinstance(text, (list, tuple)) else re.split(r"[,;\n]+", text or "")
     out = []
-    for t in re.split(r"[,;\n]+", text or ""):
-        t = " ".join(t.split()).strip(" .")
+    for t in items:
+        t = " ".join(str(t).split()).strip(" .")
         if t and t.lower() not in [x.lower() for x in out]:
             out.append(t[:1].upper() + t[1:])
-    return out[:3]
+    return out[:limit]
+
+
+def focus_names(team, leader, focus):
+    """The teammates the video should focus on: names on the chart, not the leader."""
+    names = [p["name"] for p in team["people"] if p["name"] != leader]
+    return [n for n in names if n in (focus or [])]
 
 
 def title_for(leader, tasks):
@@ -64,31 +72,46 @@ def title_for(leader, tasks):
     return f"{leader} leading the team: {joined}" if names else f"Suggestions for a Team Leader - {leader}"
 
 
-def prompt_for(team, leader, tasks=None):
-    given = parse_tasks(", ".join(tasks or []))
+NUMBERS = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five"}
+
+
+def prompt_for(team, leader, tasks=None, focus=None):
+    given = parse_tasks(tasks or [])
+    n = len(given) or AUTO_TASKS
     if given:
         task_rule = f"tasks: exactly these, in this order and with these exact words: {', '.join(given)}."
     else:
-        task_rule = ("tasks: choose the three leadership tasks where the gaps between " + leader + " and the team "
-                     "matter most, from this list (exact words): " + ", ".join(TASK_CHOICES) + ".")
+        task_rule = (f"tasks: choose the {NUMBERS[n]} leadership tasks where the gaps between {leader} and the "
+                     f"{'teammates named below' if focus else 'team'} matter most, from this list (exact words): "
+                     + ", ".join(TASK_CHOICES) + ".")
     names = [p["name"] for p in team["people"] if p["name"] != leader]
-    return f"""Write the narration for a short narrated video module, about 520 words (three and a half minutes), for
-{leader}, the leader of this team, about leading the team through three common leadership tasks. Address {leader} as
-"you" throughout.
+    focus = focus_names(team, leader, focus)
+    words = 230 + 100 * n
+    focus_rule = ""
+    if focus:
+        focus_rule = f"""
+{leader} asked for this analysis to focus on {_names(focus)}. Base the tasks' dimensions, the overview and the
+groups on how {leader} compares with {'this teammate' if len(focus) == 1 else 'these teammates'}: every group's
+people come from {_names(focus)}. Mention other teammates only briefly, if at all.
+"""
+    task_word = "task" if n == 1 else "tasks"
+    return f"""Write the narration for a short narrated video module, about {words} words, for
+{leader}, the leader of this team, about leading the team through {NUMBERS[n]} common leadership {task_word}. Address
+{leader} as "you" throughout.
 
 Placements, 0 = left end, 100 = right end:
 {_team_text(team)}
 
 The team members other than {leader}: {', '.join(names)}.
-
+{focus_rule}
 Shape:
 - {task_rule}
 - intro: one paragraph (about 25 words), over the whole team's chart. Word for word to begin: "Let's take a few
   minutes to look at your team, {leader}, and at what your profile might mean for some common leadership tasks."
-- tasks_intro: one paragraph (about 25 words) that names the three tasks, in order, using their exact words. Each
-  one appears on screen as you name it.
-- overview: one paragraph (about 45 words), back on the whole chart: where {leader} sits compared with the team, and
-  which teammates sit furthest away on which dimensions.
+- tasks_intro: one paragraph (about 25 words) that names the {NUMBERS[n]} {task_word}, in order, using their exact
+  words. Each one appears on screen as you name it.
+- overview: one paragraph (about 45 words), back on the whole chart: where {leader} sits compared with the
+  {'teammates in focus' if focus else 'team'}, and which of them sit furthest away on which dimensions.
 - sections: exactly one per task, same order, task names exactly as in tasks. For each:
   dims = the one to three dimension indices (0-4) that matter most for this task, given where {leader} and the
   team sit;
@@ -110,17 +133,23 @@ Shape:
 
 {WORDING_RULES}
 
-{_background(team, "leader", leader)}"""
+{_background(team, "leader", leader, focus)}"""
+
+
+def _names(lst):
+    return lst[0] if len(lst) == 1 else ", ".join(lst[:-1]) + " and " + lst[-1]
 
 
 def _slug(s):
     return re.sub(r"[^a-z0-9]+", "_", s.lower()).strip("_")[:24] or "task"
 
 
-def plan(team, leader, ls: LeadScript, tasks=None) -> dict:
-    """Claude's answer -> script.json (frames with a kind, units with sections, Continue points, timed changes)."""
+def plan(team, leader, ls: LeadScript, tasks=None, focus=None) -> dict:
+    """The AI's answer -> script.json (frames with a kind, units with sections, Continue points, timed changes)."""
     names = [p["name"] for p in team["people"]]
-    tasks = parse_tasks(", ".join(tasks or [])) or [s.task for s in ls.sections][:3] or parse_tasks(", ".join(ls.tasks))
+    tasks = (parse_tasks(tasks or []) or parse_tasks([s.task for s in ls.sections], AUTO_TASKS)
+             or parse_tasks(ls.tasks, AUTO_TASKS))
+    focus = focus_names(team, leader, focus)
     by_task = {s.task.strip().lower(): s for s in ls.sections}
     secs = [by_task.get(t.lower()) or (ls.sections[i] if i < len(ls.sections) else None) for i, t in enumerate(tasks)]
     chart = lambda fid, **kw: {"id": fid, "kind": "chart", "focus": "all", "rows": [], "title": "", **kw}
@@ -140,7 +169,11 @@ def plan(team, leader, ls: LeadScript, tasks=None) -> dict:
         frames.append(chart(f"{fid}_title", title=task))
         frames.append(chart(f"{fid}_lead", title=task, focus=[leader], rows=sorted(dims), circles=[leader]))
         units.append({"text": sec.leader, "show": f"{fid}_title", "section": task})
-        for j, g in enumerate(sec.groups[:3]):
+        groups = sec.groups[:3]
+        if focus:   # keep to the teammates asked for, when the AI strayed
+            kept = [g for g in groups if any(n in focus for n in g.people)]
+            groups = [Group(people=[n for n in g.people if n in focus], dims=g.dims, text=g.text) for g in kept] or groups
+        for j, g in enumerate(groups):
             people = [n for n in g.people if n in names and n != leader]
             if not people:
                 units.append({"text": g.text, "show": "", "section": ""}); continue
@@ -172,5 +205,5 @@ def plan(team, leader, ls: LeadScript, tasks=None) -> dict:
     return timed_changes(s)
 
 
-def write_script(team, leader, tasks=None) -> dict:
-    return plan(team, leader, ask(prompt_for(team, leader, tasks), LeadScript), tasks)
+def write_script(team, leader, tasks=None, focus=None) -> dict:
+    return plan(team, leader, ask(prompt_for(team, leader, tasks, focus), LeadScript), tasks, focus)

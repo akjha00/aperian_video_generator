@@ -22,6 +22,13 @@ _load_dotenv()
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
 CLAUDE_MODEL = os.environ.get("CLAUDE_MODEL", "claude-opus-5-5")
 
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "") or os.environ.get("GOOGLE_API_KEY", "")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-4-argon")
+
+# The AI that reads screenshots and writes scripts. Chosen on the Settings page (kept in data/settings.json,
+# which holds no keys); AI_PROVIDER in .env sets the starting choice.
+PROVIDERS = {"claude": "Claude", "gemini": "Gemini"}
+
 ELEVENLABS_API_KEY = os.environ.get("ELEVENLABS_API_KEY", "")
 # Default: the narration voice the client chose for the product. Set ELEVENLABS_VOICE_ID in .env to use another.
 DEFAULT_VOICE_ID = "umanVmw5KXdXCflmFv3k"
@@ -36,16 +43,59 @@ DATA_DIR = pathlib.Path(os.environ.get("STUDIO_DATA_DIR", ROOT / "data")).resolv
 SECRET_KEY = os.environ.get("STUDIO_SECRET_KEY", "dev-only-change-me")
 
 
+def _settings_path():
+    return DATA_DIR / "settings.json"
+
+
+def ai_provider():
+    """'claude' or 'gemini'."""
+    import json
+    try:
+        choice = json.loads(_settings_path().read_text()).get("ai")
+    except (OSError, ValueError):
+        choice = None
+    choice = choice or os.environ.get("AI_PROVIDER", "claude").strip().lower()
+    return choice if choice in PROVIDERS else "claude"
+
+
+def set_ai_provider(choice):
+    import json
+    if choice not in PROVIDERS:
+        raise ValueError(choice)
+    path = _settings_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        data = json.loads(path.read_text())
+    except (OSError, ValueError):
+        data = {}
+    data["ai"] = choice
+    path.write_text(json.dumps(data, indent=1))
+
+
+def ai_name():
+    return PROVIDERS[ai_provider()]
+
+
+def ai_key_name(provider=None):
+    return "GEMINI_API_KEY" if (provider or ai_provider()) == "gemini" else "ANTHROPIC_API_KEY"
+
+
+def has_key(name):
+    return bool({"ANTHROPIC_API_KEY": ANTHROPIC_API_KEY, "GEMINI_API_KEY": GEMINI_API_KEY,
+                 "ELEVENLABS_API_KEY": ELEVENLABS_API_KEY}.get(name))
+
+
 
 class MissingKey(Exception):
     """A key the app needs is not in .env; the message is shown to the person as it is."""
 
 
 def missing_keys(voice=True):
-    """Names of the keys that are still empty. Both are needed: there is no demo mode."""
+    """Names of the keys that are still empty: the key for the AI chosen in Settings, and ElevenLabs.
+    There is no demo mode."""
     out = []
-    if not ANTHROPIC_API_KEY:
-        out.append("ANTHROPIC_API_KEY")
+    if not has_key(ai_key_name()):
+        out.append(ai_key_name())
     if voice and not ELEVENLABS_API_KEY:
         out.append("ELEVENLABS_API_KEY")
     return out
@@ -61,3 +111,13 @@ def require_keys(voice=True):
 
 DIMS = [("Independent", "Interdependent"), ("Egalitarianism", "Status"), ("Risk", "Certainty"),
         ("Direct", "Indirect"), ("Task", "Relationship")]
+
+# The advice topics the client offers in the pull-downs (individual and team leader videos), in their order.
+ADVICE_TOPICS = ["Building Trust", "Obtaining Input", "Giving Feedback", "Persuading", "Managing Meetings",
+                 "Innovating", "Delegating Tasks"]
+
+
+def pick_topics(chosen, limit):
+    """The topics ticked in a pull-down, in the client's order, at most `limit`. Unknown values are dropped."""
+    want = {" ".join(str(c).split()).lower() for c in chosen or []}
+    return [t for t in ADVICE_TOPICS if t.lower() in want][:limit]

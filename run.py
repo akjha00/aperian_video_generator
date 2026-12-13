@@ -12,6 +12,7 @@ if missing:
     sys.exit("Team Video Studio needs ffmpeg, which isn't installed. On a Mac: brew install ffmpeg")
 try:
     import flask, anthropic, PIL, requests  # noqa: F401
+    from google import genai  # noqa: F401
 except ImportError as e:
     sys.exit(f"A package is missing ({e.name}). Run: pip install -r requirements.txt")
 

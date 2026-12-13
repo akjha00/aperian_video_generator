@@ -116,3 +116,32 @@ def test_refusal_is_a_readable_error(monkeypatch):
     use_claude(monkeypatch, None, stop_reason="refusal")
     with pytest.raises(UnreadableScreenshot, match="couldn't be read"):
         extract.extract(TED)
+
+
+# --- Gemini, when chosen in Settings ------------------------------------------------------------------
+
+def test_gemini_reads_the_sample(monkeypatch):
+    from fake_claude import FakeGemini
+    config.set_ai_provider("gemini")
+    team = extract.extract(TED)
+    assert [p["name"] for p in team["people"]][0] == "Ted" and team["leader"] == "Ted"
+    assert FakeGemini.calls[0]["model"] == config.GEMINI_MODEL
+    assert FakeGemini.calls[0]["config"].response_json_schema["title"] == "Extraction"
+
+
+def test_gemini_missing_key_is_a_clear_message(monkeypatch):
+    config.set_ai_provider("gemini")
+    monkeypatch.setattr(config, "GEMINI_API_KEY", "")
+    with pytest.raises(config.MissingKey, match="GEMINI_API_KEY is missing from the .env file"):
+        extract.extract(TED)
+
+
+@pytest.mark.parametrize("text", [None, "", "{not json", '{"people": "nope"}'])
+def test_gemini_bad_or_blocked_answer_is_a_readable_error(monkeypatch, text):
+    from types import SimpleNamespace
+    from google import genai
+    config.set_ai_provider("gemini")
+    monkeypatch.setattr(genai, "Client", lambda **kw: SimpleNamespace(
+        models=SimpleNamespace(generate_content=lambda **k: SimpleNamespace(text=text))))
+    with pytest.raises(UnreadableScreenshot, match="couldn't be read"):
+        extract.extract(TED)

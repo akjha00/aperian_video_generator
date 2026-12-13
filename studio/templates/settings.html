@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Settings · Team Video Studio{% endblock %}
+{% block body %}
+<div class="card">
+  <h2>AI model</h2>
+  <p class="muted" style="margin-top:0">The AI reads the screenshots and writes the scripts. The narration always uses ElevenLabs.
+    Switching only affects videos made from now on.</p>
+  <form method="post" action="{{ url_for('save_settings') }}">
+    {% for key, label, keyname in [('claude', 'Claude (Anthropic)', 'ANTHROPIC_API_KEY'), ('gemini', 'Gemini (Google)', 'GEMINI_API_KEY')] %}
+    <label class="check" style="display:flex;margin:0 0 10px">
+      <input type="radio" name="ai" value="{{ key }}" {{ 'checked' if provider == key }} onchange="this.form.submit()">
+      <span><strong>{{ label }}</strong> <span class="muted small">· model {{ models[key] }} ·
+        {% if keys[keyname] %}<span style="color:var(--ok)">{{ keyname }} is set</span>{% else %}<span style="color:#A33">{{ keyname }} is missing from .env</span>{% endif %}</span></span>
+    </label>
+    {% endfor %}
+    <noscript><button class="btn primary">Save</button></noscript>
+  </form>
+  <p class="muted small" style="margin-bottom:0">Keys are never typed here: they go in the <code>.env</code> file in the team-video-studio folder
+    (then stop the app with Ctrl+C and start it again). ElevenLabs:
+    {% if keys['ELEVENLABS_API_KEY'] %}<span style="color:var(--ok)">ELEVENLABS_API_KEY is set</span>{% else %}<span style="color:#A33">ELEVENLABS_API_KEY is missing</span>{% endif %}.</p>
+</div>
+{% endblock %}

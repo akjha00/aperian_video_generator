@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_pickers.html" import topic_picker with context %}
 {% block body %}
 <div class="card">
   <h2>Make a new video</h2>
@@ -12,9 +13,14 @@
         </select></div>
       <div><button class="btn primary" {{ 'disabled' if missing_keys }}>Make the video</button></div>
     </div>
-    <div id="tasks-box" style="margin-top:10px"><label>Leadership tasks <span class="muted small">(optional: up to three, separated by commas; leave empty and Claude picks the three that fit the team best)</span></label>
-      <input type="text" name="tasks" placeholder="e.g. Persuading, Driving innovation, Creating a sense of urgency"></div>
-    <p class="muted small" style="margin:10px 0 0">For a team leader video, the leader is the person highlighted on the chart. It follows the "Joyce leading her team" module: the chart, three leadership tasks, the leader and then the teammates furthest away for each task, the dimension descriptions, and "Bridging the gaps". The video takes a few minutes; you can upload more in the meantime.</p>
+    <div class="row" style="margin-top:12px;align-items:flex-start">
+      <div id="tasks-box" style="flex:1"><label>If you are leading the team, what specific advice would you like to see?</label>
+        {{ topic_picker([], 4, 'Let ' ~ ai_name ~ ' choose three') }}</div>
+      <div style="flex:1"><label>Are there certain people on the team you would like to focus this analysis on?</label>
+        <input type="text" name="focus" placeholder="Optional: first names, e.g. Janet, Lisa" style="width:100%">
+        <span class="muted small">Leave empty to look at the whole team.</span></div>
+    </div>
+    <p class="muted small" style="margin:10px 0 0">For a team leader video, the leader is the person highlighted on the chart. It follows the "Joyce leading her team" module: the chart, the advice topics you picked (or three {{ ai_name }} picks), the leader and then the teammates furthest away for each topic, the dimension descriptions, and "Bridging the gaps". The video takes a few minutes; you can upload more in the meantime.</p>
   </form>
 </div>
 
