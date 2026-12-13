@@ -135,7 +135,7 @@ def test_settings_switches_between_claude_and_gemini(client, monkeypatch):
     from studio import config
     page = client.get("/settings").get_data(as_text=True)
     assert config.ai_provider() == "claude"
-    assert 'value="claude" checked' in page and "gemini-4-argon" in page
+    assert 'value="claude" checked' in page and "gemini-4-carbon" in page
     assert "test-key-not-real" not in page            # keys are never shown, only whether they are set
     r = client.post("/settings", data={"ai": "gemini"})
     assert r.status_code == 302 and config.ai_provider() == "gemini"
@@ -234,7 +234,7 @@ def test_whole_flow_with_gemini(client, monkeypatch):
     pid = upload(client, KEIKO)
     run_all_jobs()
     assert db.q("SELECT status FROM projects WHERE id=?", (pid,), one=True)["status"] == "done"
-    assert [c["model"] for c in FakeGemini.calls] == ["gemini-4-argon", "gemini-4-argon"]
+    assert [c["model"] for c in FakeGemini.calls] == ["gemini-4-carbon", "gemini-4-carbon"]
     assert FakeGemini.calls[0]["contents"][0].inline_data.mime_type == "image/png"
     assert FakeGemini.calls[0]["config"].response_mime_type == "application/json"
     assert len(FakeClaude.calls) == 2 and all(c.get("model") is None for c in FakeClaude.calls)  # only via Gemini

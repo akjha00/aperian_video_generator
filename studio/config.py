@@ -23,7 +23,19 @@ ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
 CLAUDE_MODEL = os.environ.get("CLAUDE_MODEL", "claude-opus-5-5")
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "") or os.environ.get("GOOGLE_API_KEY", "")
-GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-4-argon")
+# Default Gemini model. Set GEMINI_MODEL in .env to use another without a new build.
+DEFAULT_GEMINI_MODEL = "gemini-4-carbon"
+# gemini-4-argon is closed to new API users (Google points them to gemini-4-carbon); an .env copied from the earlier
+# .env.example names it, so that also gets the new default.
+_RETIRED_GEMINI = {"gemini-4-argon"}
+
+
+def gemini_model(value):
+    value = (value or "").strip()
+    return DEFAULT_GEMINI_MODEL if not value or value in _RETIRED_GEMINI else value
+
+
+GEMINI_MODEL = gemini_model(os.environ.get("GEMINI_MODEL"))
 
 # The AI that reads screenshots and writes scripts. Chosen on the Settings page (kept in data/settings.json,
 # which holds no keys); AI_PROVIDER in .env sets the starting choice.
@@ -88,6 +100,10 @@ def has_key(name):
 
 class MissingKey(Exception):
     """A key the app needs is not in .env; the message is shown to the person as it is."""
+
+
+class SetupProblem(MissingKey):
+    """Something in .env needs changing (for example a model the AI service no longer offers); shown as it is."""
 
 
 def missing_keys(voice=True):

@@ -145,3 +145,23 @@ def test_gemini_bad_or_blocked_answer_is_a_readable_error(monkeypatch, text):
         models=SimpleNamespace(generate_content=lambda **k: SimpleNamespace(text=text))))
     with pytest.raises(UnreadableScreenshot, match="couldn't be read"):
         extract.extract(TED)
+
+
+def test_gemini_model_default_and_override():
+    assert config.gemini_model("") == config.gemini_model(None) == "gemini-4-carbon"
+    assert config.gemini_model("gemini-4-argon") == "gemini-4-carbon"    # closed to new users
+    assert config.gemini_model(" gemini-9-future ") == "gemini-9-future"
+
+
+def test_gemini_unknown_model_says_how_to_fix_it(monkeypatch):
+    from types import SimpleNamespace
+    from google import genai
+    from google.genai import errors
+    config.set_ai_provider("gemini")
+
+    def not_found(**k):
+        raise errors.ClientError(404, {"error": {"code": 404, "message": "This model is no longer available to new "
+                                                 "users.", "status": "NOT_FOUND"}})
+    monkeypatch.setattr(genai, "Client", lambda **kw: SimpleNamespace(models=SimpleNamespace(generate_content=not_found)))
+    with pytest.raises(config.SetupProblem, match="Set GEMINI_MODEL in the .env file"):
+        extract.extract(TED)

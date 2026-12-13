@@ -92,7 +92,7 @@ You need the key for the AI chosen in Settings, and the ElevenLabs key: there is
 ### Settings: Claude or Gemini
 
 The Settings tab switches the AI that reads screenshots and writes scripts between Claude (`claude-opus-5-5`)
-and Gemini (`gemini-4-argon`). The choice is kept in `data/settings.json` (no keys in it) and applies to videos
+and Gemini (`gemini-4-carbon` by default). The choice is kept in `data/settings.json` (no keys in it) and applies to videos
 made from then on. To use other models, set `CLAUDE_MODEL` or `GEMINI_MODEL` in `.env`. The first time you
 update to this version, run `pip install -r requirements.txt` (it adds Google's `google-genai` package).
 

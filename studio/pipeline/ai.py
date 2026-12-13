@@ -53,7 +53,26 @@ def _gemini(prompt, model_cls, image):
     from pydantic import ValidationError
     client = genai.Client(api_key=config.GEMINI_API_KEY)
     contents = ([types.Part.from_bytes(data=image, mime_type=media_type(image))] if image is not None else []) + [prompt]
-    resp = client.models.generate_content(
+    from google.genai import errors
+    try:
+        resp = _gemini_request(client, types, contents, model_cls)
+    except errors.ClientError as e:
+        if getattr(e, "code", None) == 404:
+            raise config.SetupProblem(f"Gemini doesn't offer the model {config.GEMINI_MODEL} to this API key. Set "
+                               "GEMINI_MODEL in the .env file to a current model (see ai.google.dev, Models), then "
+                               "stop the app (Ctrl+C) and start it again. Google said: " + str(e)[:300]) from None
+        raise
+    text = getattr(resp, "text", None)
+    if not text:   # blocked, or no answer
+        return None
+    try:
+        return model_cls.model_validate_json(text)
+    except ValidationError:
+        return None
+
+
+def _gemini_request(client, types, contents, model_cls):
+    return client.models.generate_content(
         model=config.GEMINI_MODEL,
         contents=contents,
         config=types.GenerateContentConfig(
@@ -62,10 +81,3 @@ def _gemini(prompt, model_cls, image):
             max_output_tokens=16000,
         ),
     )
-    text = getattr(resp, "text", None)
-    if not text:   # blocked, or no answer
-        return None
-    try:
-        return model_cls.model_validate_json(text)
-    except ValidationError:
-        return None
