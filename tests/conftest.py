@@ -1,5 +1,5 @@
-"""Shared test set-up. Nothing here (or in any test) talks to Anthropic or ElevenLabs:
-- the Anthropic client is replaced by a stand-in (fake_claude.py) and ElevenLabs by silent clips;
+"""Shared test set-up. Nothing here (or in any test) talks to Anthropic, Google or ElevenLabs:
+- the Anthropic and Gemini clients are replaced by stand-ins (fake_claude.py) and ElevenLabs by silent clips;
 - any network connection other than to this computer fails the test immediately;
 - fake keys are set, so the app behaves as it does with real keys in .env."""
 import pathlib
@@ -52,10 +52,18 @@ def fake_services(monkeypatch, tmp_path):
     from fake_claude import FakeClaude
     from studio.pipeline import voice
     monkeypatch.setattr(config, "ANTHROPIC_API_KEY", "test-key-not-real")
+    monkeypatch.setattr(config, "GEMINI_API_KEY", "test-key-not-real")
+    monkeypatch.delenv("AI_PROVIDER", raising=False)
     monkeypatch.setattr(config, "ELEVENLABS_API_KEY", "test-key-not-real")
     monkeypatch.setattr(config, "DATA_DIR", tmp_path / "data")
+    monkeypatch.setattr(config, "HOSTED", False)     # as on your own computer: no sign-in, keys in .env
+    monkeypatch.setattr(config, "PASSWORD", "")
     FakeClaude.calls = []
     monkeypatch.setattr(anthropic, "Anthropic", FakeClaude)
+    from google import genai
+    from fake_claude import FakeGemini
+    FakeGemini.calls = []
+    monkeypatch.setattr(genai, "Client", FakeGemini)
     monkeypatch.setattr(voice, "_elevenlabs", lambda text, prev, nxt, vid: (
         silent_mp3(max(0.3, len(text.split()) / SPEECH["words_per_sec"])), None))
     db.init()

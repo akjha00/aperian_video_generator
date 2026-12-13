@@ -1,0 +1,30 @@
+# Render Blueprint for Team Video Studio. In Render: New > Blueprint, pick this repository.
+# Render asks for each "sync: false" value once, when the Blueprint is first created; keys are typed there,
+# never into the code.
+services:
+  - type: web
+    name: team-video-studio
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: 1c-2g            # 2 GB memory: rendering 1080p video needs more than the smallest plan's 512 MB
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+    disk:                  # keeps the videos, projects and database between deploys and restarts
+      name: studio-data
+      mountPath: /var/data
+      sizeGB: 10
+    envVars:
+      - key: STUDIO_PASSWORD
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: ELEVENLABS_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        sync: false
+      - key: STUDIO_SECRET_KEY
+        generateValue: true
+      - key: STUDIO_DATA_DIR
+        value: /var/data

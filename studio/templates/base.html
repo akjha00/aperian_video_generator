@@ -37,6 +37,13 @@
   .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px,1fr)); gap:16px; }
   .spinner { display:inline-block; width:16px; height:16px; border:2px solid var(--line); border-top-color:var(--accent); border-radius:50%; animation:spin 1s linear infinite; vertical-align:-3px; margin-right:8px; }
   @keyframes spin { to { transform:rotate(360deg); } }
+  details.picker { position:relative; min-width:260px; }
+  details.picker > summary { list-style:none; cursor:pointer; border:1px solid var(--line); border-radius:8px; padding:7px 30px 7px 9px; background:#fff; position:relative; }
+  details.picker > summary::-webkit-details-marker { display:none; }
+  details.picker > summary::after { content:"▾"; position:absolute; right:10px; top:7px; color:var(--muted); }
+  details.picker .opts { position:absolute; z-index:5; left:0; right:0; min-width:260px; background:#fff; border:1px solid var(--line); border-radius:8px; padding:8px 12px; box-shadow:0 6px 20px rgba(0,0,0,.08); margin-top:4px; }
+  details.picker label.opt { font-weight:400; display:flex; gap:8px; align-items:center; padding:3px 0; margin:0; }
+  label.check { font-weight:400; display:inline-flex; gap:6px; align-items:center; margin:0 14px 4px 0; }
   @media (max-width:700px) { .hide-sm { display:none; } }
 </style>
 {% block head %}{% endblock %}
@@ -44,18 +51,36 @@
 <body>
 <header class="top">
   <a class="brand" href="{{ url_for('index') }}">Team Video Studio</a>
+  {% set bare = request.endpoint == 'login' or no_password %}
+  {% if not bare %}
   <nav><a href="{{ url_for('index') }}" class="{{ 'on' if tab == 'team' }}">Team</a>
-    <a href="{{ url_for('country_index') }}" class="{{ 'on' if tab == 'country' }}">Individual</a></nav>
+    <a href="{{ url_for('country_index') }}" class="{{ 'on' if tab == 'country' }}">Individual</a>
+    <a href="{{ url_for('settings') }}" class="{{ 'on' if tab == 'settings' }}">Settings</a>
+    {% if signed_in %}<form method="post" action="{{ url_for('logout') }}" style="display:inline;margin:0">
+      <button style="background:none;border:0;padding:4px 0;color:var(--muted);font:inherit;cursor:pointer">Sign out</button></form>{% endif %}</nav>
+  {% endif %}
 </header>
 <main>
-  {% if missing_keys %}
+  {% if missing_keys and not bare %}
   <div class="error"><strong>The app can't make videos yet.</strong> {{ missing_keys|join(' and ') }}
-    {{ 'is' if missing_keys|length == 1 else 'are' }} missing from the <code>.env</code> file.
-    Open the <code>.env</code> file in the team-video-studio folder, add the key (for example <code>ELEVENLABS_API_KEY=...</code>),
-    then stop the app (Ctrl+C) and start it again.</div>
+    {{ 'is' if missing_keys|length == 1 else 'are' }} missing from {{ keys_place }}.
+    {{ where_keys_go() }}</div>
   {% endif %}
   {% with msgs = get_flashed_messages() %}{% for m in msgs %}<div class="flash">{{ m }}</div>{% endfor %}{% endwith %}
   {% block body %}{% endblock %}
 </main>
+<script>
+document.querySelectorAll('details.picker').forEach(function (d) {
+  var boxes = d.querySelectorAll('input[type=checkbox]'), limit = +d.dataset.limit;
+  function update() {
+    var on = Array.from(boxes).filter(function (b) { return b.checked; });
+    d.querySelector('.picked').textContent = on.length ? on.map(function (b) { return b.value; }).join(', ') : d.dataset.empty;
+    boxes.forEach(function (b) { b.disabled = !b.checked && on.length >= limit; });
+  }
+  boxes.forEach(function (b) { b.addEventListener('change', update); });
+  document.addEventListener('click', function (e) { if (!d.contains(e.target)) d.open = false; });
+  update();
+});
+</script>
 </body>
 </html>

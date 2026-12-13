@@ -35,20 +35,56 @@ for i, (n, _) in enumerate(cues):
 if a.end_image: xf[-1] = 0.8
 for i in range(1, len(cues)):   # a fade can't be longer than the pictures either side of it
     xf[i] = max(0.04, min(xf[i], 0.9 * durs[i - 1], 0.9 * durs[i]))
-inp = []
-for (n, _), d in zip(cues, durs):
-    inp += ["-loop", "1", "-framerate", "25", "-t", f"{d + 0.8:.3f}", "-i", f"{a.frames}/{n}.png"]
-inp += ["-i", a.audio]
-fc, prev, off = [], "0:v", 0.0
-for i in range(1, len(cues)):
-    off += durs[i - 1]; X = xf[i]
-    fc.append(f"[{prev}][{i}:v]xfade=transition=fade:duration={X}:offset={off - X / 2:.3f}[v{i}]"); prev = f"v{i}"
-fc.append(f"[{prev}]format=yuv420p[vout]")
-cmd = ["ffmpeg", "-loglevel", "error", "-y", *inp, "-filter_complex", ";".join(fc), "-map", "[vout]", "-map", f"{len(cues)}:a",
-       "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-tune", "stillimage", "-r", "25", "-c:a", "aac", "-b:a", "160k",
-       "-af", "apad", "-t", f"{T:.2f}", "-movflags", "+faststart"]
+# The pictures are sent to ffmpeg one frame at a time (a still is the same frame repeated; a cross-fade is a linear
+# blend, as ffmpeg's xfade=fade does). This keeps memory small whatever the length: one long xfade chain over
+# many looped pictures made ffmpeg hold gigabytes of queued frames, which a hosted server can't give it.
+from PIL import Image
+
+FPS = 25
+starts = [sum(durs[:i]) for i in range(len(cues))]           # picture i takes over at starts[i]
+_img = {}
+
+
+def picture(i):
+    if i not in _img:
+        _img.clear() if len(_img) > 4 else None
+        im = Image.open(f"{a.frames}/{cues[i][0]}.png").convert("RGB")
+        if im.size != (1920, 1080):
+            im = im.resize((1920, 1080), Image.LANCZOS)
+        _img[i] = im
+    return _img[i]
+
+
+cmd = ["ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "1920x1080",
+       "-framerate", str(FPS), "-i", "pipe:0", "-i", a.audio, "-map", "0:v", "-map", "1:a",
+       "-vf", "format=yuv420p", "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-tune", "stillimage",
+       "-r", str(FPS), "-threads", "2", "-x264-params", "rc-lookahead=10", "-c:a", "aac", "-b:a", "160k", "-af", "apad", "-t", f"{T:.2f}",
+       "-movflags", "+faststart"]
 if a.title: cmd += ["-metadata", f"title={a.title}"]
-subprocess.run(cmd + [a.out], check=True)
+ff = subprocess.Popen(cmd + [a.out], stdin=subprocess.PIPE)
+cur, last_key, last_bytes = 0, None, None
+try:
+    for k in range(int(round(T * FPS)) + 1):
+        t = k / FPS
+        while cur + 1 < len(cues) and t >= starts[cur + 1] + xf[cur + 1] / 2:
+            cur += 1
+        nxt = cur + 1
+        if nxt < len(cues) and t >= starts[nxt] - xf[nxt] / 2:      # inside the fade to the next picture
+            alpha = round(min(1.0, max(0.0, (t - (starts[nxt] - xf[nxt] / 2)) / xf[nxt])), 3)
+            key = (cur, nxt, alpha)
+            if key != last_key:
+                last_bytes = Image.blend(picture(cur), picture(nxt), alpha).tobytes()
+        else:
+            key = (cur,)
+            if key != last_key:
+                last_bytes = picture(cur).tobytes()
+        last_key = key
+        ff.stdin.write(last_bytes)
+    ff.stdin.close()
+except BrokenPipeError:
+    pass
+if ff.wait() != 0:
+    raise SystemExit(f"ffmpeg failed (exit {ff.returncode})")
 print(f"wrote {a.out}, {T:.1f}s")
 for n, t in cues:
     print(f"  {int(t // 60)}:{t % 60:04.1f}  {n}")

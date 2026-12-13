@@ -17,10 +17,8 @@ from .. import config, knowledge
 from .script import WORDING_RULES, ask, normalise
 
 YOU_COLOR, COUNTRY_COLOR = "#F4532B", "#F5A05A"
-TASKS = {
-    "manage": ["Building Trust", "Obtaining Input", "Giving Feedback", "Delegating Tasks", "Making Decisions"],
-    "colleague": ["Building Trust", "Obtaining Input", "Giving Feedback", "Running Meetings", "Making Decisions"],
-}
+MAX_TASKS = 5    # the most advice topics one individual video covers (the example module has five)
+AUTO_TASKS = 5   # how many the AI picks from the seven when none are chosen
 LIST_TITLE = {"manage": "Common tasks for managers", "colleague": "Common tasks when working together"}
 PRONOUNS = {"he": ("he", "him", "his"), "she": ("she", "her", "her"), "they": ("they", "them", "their")}
 
@@ -45,6 +43,7 @@ class TaskSection(BaseModel):
 
 
 class CountryScript(BaseModel):
+    tasks: List[str]
     intro: List[str]
     tasks_intro: List[str]
     sections: List[TaskSection]
@@ -82,12 +81,26 @@ def _background(v):
             ("\n".join(tips) or "- (no large gaps)"))
 
 
-def prompt_for(v):
+def chosen_tasks(tasks):
+    return config.pick_topics(tasks, MAX_TASKS)
+
+
+def prompt_for(v, tasks=None):
     sub, obj, pos = PRONOUNS[v["pronoun"]]
     person, country, rel = v["person"], v["country"], v["relation"]
-    tasks = TASKS[rel]
+    given = chosen_tasks(tasks)
+    n = len(given) or AUTO_TASKS
+    words = 295 + 55 * n
+    if given:
+        task_rule = f"tasks: exactly these, in this order, using these exact words: {', '.join(given)}."
+        which = "in the order given in tasks"
+    else:
+        task_rule = (f"tasks: choose the {n} tasks, from this list (exact words, keep the list's order), where the "
+                     f"gaps matter most for working with {person}: {', '.join(config.ADVICE_TOPICS)}.")
+        which = "in the order of tasks"
+    word = "task" if n == 1 else "tasks"
     who = f"you manage {person}" if rel == "manage" else f"you work alongside {person} as a colleague"
-    return f"""Write the narration for a short narrated video module, about 550 words (three and a half minutes), for someone
+    return f"""Write the narration for a short narrated video module, about {words} words, for someone
 whose GlobeSmart Profile is compared with the {country} country profile, because {who}, who is from {country}.
 Address the viewer as "you" throughout. Refer to {person} as {sub}/{obj}/{pos}.
 
@@ -95,14 +108,15 @@ Placements, 0 = left end, 100 = right end:
 {_profile_text(v)}
 
 Shape:
+- {task_rule}
 - intro: three short paragraphs (about 75 words in all), shown over the two profiles. The first, word for word: "Let's take a few
   minutes to look at how your profile compares with the {country} profile, and what that might mean for
   {'how you manage' if rel == 'manage' else 'how you work with'} {person}." Then where the biggest gaps are.
   Say once, plainly, that a country profile is an average: {person} may sit closer to you or further away on
   any dimension, so it is worth checking with {obj}.
-- tasks_intro: one paragraph (about 60 words) that introduces the tasks and then names each of them, in this
-  order, using these exact words: {', '.join(tasks)}. Each one appears on screen as you name it.
-- sections: exactly one per task above, same order, task names exactly as written. For each:
+- tasks_intro: one paragraph (about 60 words) that introduces the {word} and then names each of them, {which},
+  using their exact words. Each one appears on screen as you name it.
+- sections: exactly one per task, same order, task names exactly as in tasks. For each:
   dims = the one to three dimension indices (0-4) that matter most for this task, given the gaps;
   paragraphs = exactly two paragraphs (40 to 70 words in all): the first on how you are likely to approach the
   task, given your end of those dimensions; the second on how {person}, if {sub} sits toward the {country} end,
@@ -133,12 +147,13 @@ def _slug(s):
 STEPS = (0.0, 0.4, 0.75)   # the zoom-in: rows lifting off the page (then the lifted view itself)
 
 
-def plan(v, cs: CountryScript) -> dict:
-    """Turn Claude's answer into the usual script.json: frames (with a kind) and units (with sections), timed like
+def plan(v, cs: CountryScript, tasks=None) -> dict:
+    """Turn the AI's answer into the usual script.json: frames (with a kind) and units (with sections), timed like
     the example module: the task list builds up as each task is named; each task zooms into its rows, circles the
     viewer's ends just after, and the country's ends when the second paragraph starts; the closing moves from the
     profiles to the descriptions page."""
-    tasks = TASKS[v["relation"]]
+    tasks = (chosen_tasks(tasks) or chosen_tasks(cs.tasks)[:AUTO_TASKS]
+             or [x.task for x in cs.sections][:AUTO_TASKS])
     by_task = {s.task.strip().lower(): s for s in cs.sections}
     secs = [by_task.get(t.lower()) or (cs.sections[i] if i < len(cs.sections) else None) for i, t in enumerate(tasks)]
     gaps = [d for g, d in _gaps(v) if g >= 15][:3] or [_gaps(v)[0][1]]
@@ -213,5 +228,5 @@ def timed_changes(s):
     return s
 
 
-def write_script(v) -> dict:
-    return plan(v, ask(prompt_for(v), CountryScript))
+def write_script(v, tasks=None) -> dict:
+    return plan(v, ask(prompt_for(v, tasks), CountryScript), tasks)

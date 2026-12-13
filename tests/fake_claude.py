@@ -81,9 +81,11 @@ def _script_answer(prompt):
 
 
 def _country_script(prompt):
-    tasks = re.search(r"using these exact words: (.+?)\. Each one", prompt).group(1).split(", ")
+    m = re.search(r"tasks: exactly these, in this order, using these exact words: (.+?)\.\n", prompt)
+    tasks = m.group(1).split(", ") if m else config.ADVICE_TOPICS[:5]
     person = re.search(r"because you (?:manage|work alongside) (\w+)", prompt).group(1)
     return CountryScript(
+        tasks=tasks,
         intro=[f"Let's take a few minutes to look at how your profile compares with this profile, and what that "
                f"might mean for how you work with {person}.",
                "The biggest gaps are on Independent and Interdependent, and on Task and Relationship.",
@@ -108,6 +110,10 @@ def _lead_script(prompt):
     tasks = m.group(1).split(", ") if m else TASK_CHOICES[:3]
     leader = re.search(r"\n(\S+), the leader of this team", prompt).group(1)
     others = re.search(r"The team members other than \S+: (.+?)\.\n", prompt).group(1).split(", ")
+    fm = re.search(r"asked for this analysis to focus on (.+?)\. Base", prompt, re.S)
+    if fm:   # the teammates asked for come first, so the groups are made of them
+        focus = re.split(r", | and ", " ".join(fm.group(1).split()))
+        others = focus + [o for o in others if o not in focus]
     rows = [[0, 3, 1], [2], [3, 4]]
     secs = []
     for k, t in enumerate(tasks):
@@ -123,7 +129,7 @@ def _lead_script(prompt):
         tasks=tasks,
         intro=f"Let's take a few minutes to look at your team, {leader}, and at what your profile might mean for some "
               "common leadership tasks.",
-        tasks_intro="We'll look at three of them: " + ", ".join(tasks) + ".",
+        tasks_intro="We'll look at these: " + ", ".join(tasks) + ".",
         overview="You sit toward Independent and Risk, while much of the team sits further right.",
         sections=secs, bridge="Here are the suggestions in one place.",
         closing=["None of these placements is a problem in itself. Differences like these only cause trouble if they "
@@ -292,3 +298,28 @@ def _team_script(people):
     return {"title": "Team Profile - A Brief Overview", "frames": frames, "units": units}
 
 DIMS = config.DIMS
+
+
+class FakeGemini:
+    """Stands in for google.genai.Client: answers through FakeClaude, as JSON text like Gemini's."""
+    calls = []
+
+    def __init__(self, api_key=None, **kw):
+        self.models = SimpleNamespace(generate_content=self._generate)
+
+    def _generate(self, model, contents, config):
+        import base64
+        FakeGemini.calls.append({"model": model, "contents": contents, "config": config})
+        fmt = {m.__name__: m for m in (Extraction, CountryExtraction, Script, CountryScript, LeadScript)}[
+            config.response_json_schema["title"]]
+        content = []
+        for c in contents:
+            if isinstance(c, str):
+                content.append({"type": "text", "text": c})
+            else:
+                content.append({"type": "image", "source": {"data": base64.b64encode(c.inline_data.data).decode()}})
+        prompt = content[-1]["text"] if len(content) == 1 else content
+        if len(content) == 1:
+            content = prompt
+        out = FakeClaude()._parse(output_format=fmt, messages=[{"role": "user", "content": content}])
+        return SimpleNamespace(text=out.parsed_output.model_dump_json())

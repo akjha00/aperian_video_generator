@@ -52,6 +52,24 @@ def _render(pid, jid, pdir, proj, params):
          (pid, version, fname, dur, 0, time.time()))
 
 
+def match_names(typed, names):
+    """Names typed on the upload form ("Janet, lisa") -> (names on the chart, names that weren't found)."""
+    import re
+    found, missing = [], []
+    for t in re.split(r"[,;\n]+", typed or ""):
+        t = " ".join(t.split()).strip(" .")
+        if not t:
+            continue
+        low = t.lower()
+        hit = next((n for n in names if n.lower() == low), None) or next(
+            (n for n in names if n.lower().startswith(low) or low.startswith(n.lower())), None)
+        if hit and hit not in found:
+            found.append(hit)
+        elif not hit:
+            missing.append(t)
+    return found, missing
+
+
 def run_job(job):
     pid, jid, kind = job["project_id"], job["id"], job["kind"]
     params = json.loads(job["params"] or "{}")
@@ -71,7 +89,7 @@ def run_job(job):
             db.write_json(pid, "values.json", v)
         db.q("UPDATE projects SET name=?, leader=? WHERE id=?", (country.title_for(v), v["person"], pid))
         _msg(jid, "Writing the script")
-        db.write_json(pid, "script.json", country.write_script(v))
+        db.write_json(pid, "script.json", country.write_script(v, db.read_json(pid, "brief.json", {}).get("tasks")))
         _render(pid, jid, pdir, proj, params)
 
     elif kind == "make":
@@ -87,8 +105,13 @@ def run_job(job):
         name = f"{leader}'s team" if leader else "Team overview"
         db.q("UPDATE projects SET leader=?, name=? WHERE id=?", (leader if kind_ == "leader" else None, name, pid))
         proj = db.q("SELECT * FROM projects WHERE id=?", (pid,), one=True)
+        brief = db.read_json(pid, "brief.json", {})
+        if brief.get("focus_typed"):   # names typed on the upload form -> people on the chart
+            brief["focus"], brief["focus_missing"] = match_names(brief["focus_typed"],
+                                                                 [p["name"] for p in team["people"]])
+            db.write_json(pid, "brief.json", brief)
         _msg(jid, "Writing the script")
-        s = script.write_script(team, kind_, leader, db.read_json(pid, "brief.json", {}).get("tasks"))
+        s = script.write_script(team, kind_, leader, brief.get("tasks"), brief.get("focus"))
         db.write_json(pid, "script.json", s)
         _render(pid, jid, pdir, proj, params)
 
@@ -97,10 +120,11 @@ def run_job(job):
         _msg(jid, "Writing the script")
         if proj["kind"] == "country":
             db.q("UPDATE projects SET name=?, leader=? WHERE id=?", (country.title_for(team), team["person"], pid))
-            db.write_json(pid, "script.json", country.write_script(team))
+            db.write_json(pid, "script.json", country.write_script(team, db.read_json(pid, "brief.json", {}).get("tasks")))
         else:
+            brief = db.read_json(pid, "brief.json", {})
             db.write_json(pid, "script.json", script.write_script(team, proj["kind"], proj["leader"],
-                                                                 db.read_json(pid, "brief.json", {}).get("tasks")))
+                                                                 brief.get("tasks"), brief.get("focus")))
         _render(pid, jid, pdir, proj, params)
 
     elif kind == "render":

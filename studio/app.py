@@ -1,17 +1,26 @@
 """Team Video Studio: a small web app that turns a team profile screenshot into a narrated video."""
+import datetime
+import hashlib
+import hmac
 import importlib.util
 import re
 import shutil
 import time
 
-from flask import Flask, abort, flash, jsonify, redirect, render_template, request, send_file, url_for
+from flask import Flask, abort, flash, jsonify, redirect, render_template, request, send_file, session, url_for
 
 from . import config, db, worker
 from .pipeline import module, render
 
 app = Flask(__name__)
+if config.HOSTED:   # behind Render's proxy: trust its https and client-address headers
+    from werkzeug.middleware.proxy_fix import ProxyFix
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 app.secret_key = config.SECRET_KEY
 app.config["MAX_CONTENT_LENGTH"] = 60 * 1024 * 1024
+app.config["PERMANENT_SESSION_LIFETIME"] = datetime.timedelta(days=30)
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = config.HOSTED   # Render serves the app over https
 
 STEPS = [("done", "Video"), ("values", "Values"), ("script", "Script")]
 BUSY = {"working": "Making the video"}
@@ -45,7 +54,63 @@ def get_project(pid):
 
 @app.context_processor
 def globals_():
-    return {"missing_keys": config.missing_keys(), "DIMS": config.DIMS, "STEPS": STEPS, "BUSY": BUSY}
+    return {"missing_keys": config.missing_keys(), "DIMS": config.DIMS, "STEPS": STEPS, "BUSY": BUSY,
+            "ai_name": config.ai_name(), "TOPICS": config.ADVICE_TOPICS, "HOSTED": config.HOSTED,
+            "keys_place": config.keys_place(), "where_keys_go": config.where_keys_go,
+            "signed_in": bool(config.PASSWORD) and session.get("ok") == _pw_tag()}
+
+
+# ------------------------------------------------------------------ sign-in
+
+def _pw_tag():
+    """Changes when the password changes, so changing STUDIO_PASSWORD signs everyone out."""
+    return hmac.new(config.SECRET_KEY.encode(), config.PASSWORD.encode(), hashlib.sha256).hexdigest()[:16]
+
+
+OPEN = {"login", "healthz", "static"}
+
+
+@app.before_request
+def require_sign_in():
+    if request.endpoint in OPEN:
+        return None
+    if not config.PASSWORD:
+        if config.HOSTED:   # never run open on the internet
+            return render_template("login.html", no_password=True), 503
+        return None
+    if session.get("ok") == _pw_tag():
+        return None
+    if request.method == "GET" and not request.path.endswith("/status"):
+        return redirect(url_for("login", next=request.full_path.rstrip("?")))
+    abort(401)
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if not config.PASSWORD:
+        if config.HOSTED:
+            return render_template("login.html", no_password=True), 503
+        return redirect(url_for("index"))
+    wrong = False
+    if request.method == "POST":
+        if hmac.compare_digest(request.form.get("password", "").encode(), config.PASSWORD.encode()):
+            session.clear(); session.permanent = True; session["ok"] = _pw_tag()
+            nxt = request.args.get("next", "")
+            return redirect(nxt if nxt.startswith("/") and not nxt.startswith("//") else url_for("index"))
+        time.sleep(1.5)   # slows down guessing
+        wrong = True
+    return render_template("login.html", wrong=wrong), (401 if wrong else 200)
+
+
+@app.post("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("login"))
+
+
+@app.get("/healthz")
+def healthz():
+    return "ok"
 
 
 @app.template_filter("ago")
@@ -87,8 +152,8 @@ def country_index():
 
 def _keys_ok(back):
     if config.missing_keys():
-        flash("Add your keys first: " + " and ".join(config.missing_keys()) + " missing from the .env file. "
-              "Open the .env file in the team-video-studio folder, add the key, then stop the app (Ctrl+C) and start it again.")
+        flash("Add your keys first: " + " and ".join(config.missing_keys()) + f" missing from {config.keys_place()}. "
+              + config.where_keys_go())
         return False
     return True
 
@@ -104,6 +169,7 @@ def create_country():
     if not person:
         flash("Add the name of the person you work with."); return redirect(url_for("country_index"))
     info = {"person": person, "pronoun": form.get("pronoun", "they"), "relation": "manage"}
+    tasks = country.chosen_tasks(form.getlist("tasks"))
     typed = None
     if not (f and f.filename):
         try:
@@ -123,6 +189,7 @@ def create_country():
     else:
         f.save(db.project_dir(pid) / "screenshot.png")
     db.write_json(pid, "person.json", info)
+    db.write_json(pid, "brief.json", {"tasks": tasks})
     worker.enqueue(pid, "make")
     return redirect(url_for("project", pid=pid))
 
@@ -140,7 +207,9 @@ def create():
                ("New video", kind, None, "working", now, now))
     f.save(db.project_dir(pid) / "screenshot.png")
     from .pipeline import teamlead
-    db.write_json(pid, "brief.json", {"tasks": teamlead.parse_tasks(request.form.get("tasks", ""))})
+    focus = " ".join(request.form.get("focus", "").split())[:300]
+    db.write_json(pid, "brief.json", {"tasks": config.pick_topics(request.form.getlist("tasks"), teamlead.MAX_TASKS),
+                                      "focus_typed": focus})
     worker.enqueue(pid, "make")
     return redirect(url_for("project", pid=pid))
 
@@ -159,6 +228,24 @@ def delete(pid):
     db.q("DELETE FROM projects WHERE id=?", (pid,))
     shutil.rmtree(db.project_dir(pid), ignore_errors=True)
     flash("Project deleted."); return redirect(url_for("index"))
+
+
+# ------------------------------------------------------------------ settings
+
+@app.get("/settings")
+def settings():
+    keys = {name: config.has_key(name) for name in ("ANTHROPIC_API_KEY", "GEMINI_API_KEY", "ELEVENLABS_API_KEY")}
+    return render_template("settings.html", provider=config.ai_provider(), keys=keys, tab="settings",
+                           models={"claude": config.CLAUDE_MODEL, "gemini": config.GEMINI_MODEL})
+
+
+@app.post("/settings")
+def save_settings():
+    choice = request.form.get("ai", "")
+    if choice in config.PROVIDERS:
+        config.set_ai_provider(choice)
+        flash(f"Videos will now be written with {config.PROVIDERS[choice]}.")
+    return redirect(url_for("settings"))
 
 
 # ------------------------------------------------------------------ one project
@@ -236,6 +323,9 @@ def _save_country_values(pid, p):
                             form.get("person", old.get("person", "")), form.get("pronoun", old.get("pronoun", "they")),
                             "manage", old.get("notes", ""))
     db.write_json(pid, "values.json", v)
+    if form.get("topics_sent"):
+        db.write_json(pid, "brief.json", {**db.read_json(pid, "brief.json", {}),
+                                          "tasks": country.chosen_tasks(form.getlist("tasks"))})
     db.q("UPDATE projects SET name=?, leader=?, updated=? WHERE id=?", (country.title_for(v), v["person"], time.time(), pid))
     if form.get("action") == "script":
         db.set_status(pid, "working"); worker.enqueue(pid, "rescript")
@@ -259,9 +349,12 @@ def save_values(pid):
         flash("Pick who the leader is."); return redirect(url_for("project", pid=pid, step="values"))
     db.q("UPDATE projects SET kind=?, leader=?, name=?, updated=? WHERE id=?",
          (kind, leader, request.form.get("name") or p["name"], time.time(), pid))
-    if "tasks" in request.form:
+    if request.form.get("topics_sent"):
         from .pipeline import teamlead
-        db.write_json(pid, "brief.json", {"tasks": teamlead.parse_tasks(request.form.get("tasks", ""))})
+        names = [x["name"] for x in people]
+        db.write_json(pid, "brief.json", {
+            "tasks": config.pick_topics(request.form.getlist("tasks"), teamlead.MAX_TASKS),
+            "focus": [n for n in names if n in request.form.getlist("focus")]})
     if request.form.get("action") == "script":
         db.set_status(pid, "working"); worker.enqueue(pid, "rescript")
         return redirect(url_for("project", pid=pid))
@@ -312,7 +405,7 @@ def save_script(pid):
         uploading = bool(request.files.get("narration") and request.files["narration"].filename)
         if config.missing_keys(voice=not uploading):
             flash("Add your keys first: " + " and ".join(config.missing_keys(voice=not uploading)) +
-                  " missing from the .env file. Open the .env file in the team-video-studio folder, add the key, then stop the app (Ctrl+C) and start it again.")
+                  f" missing from {config.keys_place()}. " + config.where_keys_go())
             return redirect(url_for("project", pid=pid, step="script"))
         params = {"voice_id": request.form.get("voice_id", "").strip() or None,
                   "captions": bool(request.form.get("captions")),

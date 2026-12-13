@@ -43,7 +43,7 @@ def test_upload_to_video(client, fast_voice):
     page = client.get(f"/projects/{pid}").get_data(as_text=True)
     assert "Keiko&#39;s team" in page and "Module player" in page and "Download full video (MP4)" in page
     v = db.q("SELECT * FROM videos WHERE project_id=?", (pid,), one=True)
-    assert v["filename"] == "Keiko leading the team persuading driving innovation and creating a sense of urgency v1.mp4" and v["duration"] > 15
+    assert v["filename"] == "Keiko leading the team building trust obtaining input and giving feedback v1.mp4" and v["duration"] > 15
     r = client.get(f"/projects/{pid}/videos/{v['id']}?download=1")
     assert r.status_code == 200 and r.mimetype == "video/mp4"
     assert "attachment" in r.headers["Content-Disposition"]
@@ -62,7 +62,7 @@ def test_upload_to_video(client, fast_voice):
     names = sorted(n.split("/", 1)[1] for n in z.namelist())
     assert "index.html" in names and "poster.jpg" in names and any(n.endswith(".mp4") for n in names)
     html = z.read(next(n for n in z.namelist() if n.endswith("index.html"))).decode()
-    assert 'src="Keiko leading the team persuading driving innovation and creating a sense of urgency v1.mp4"' in html and "/projects/" not in html
+    assert 'src="Keiko leading the team building trust obtaining input and giving feedback v1.mp4"' in html and "/projects/" not in html
 
 
 @pytest.mark.slow
@@ -126,10 +126,119 @@ def test_no_demo_mode_anywhere(client):
         assert "demo" not in client.get(url).get_data(as_text=True).lower()
 
 
-def test_tabs_are_team_and_individual_and_there_is_no_settings_page(client):
+def test_tabs_are_team_individual_and_settings(client):
     page = client.get("/").get_data(as_text=True)
-    assert ">Team</a>" in page and ">Individual</a>" in page and "Settings" not in page
-    assert client.get("/settings").status_code == 404
+    assert ">Team</a>" in page and ">Individual</a>" in page and ">Settings</a>" in page
+
+
+def test_settings_switches_between_claude_and_gemini(client, monkeypatch):
+    from studio import config
+    page = client.get("/settings").get_data(as_text=True)
+    assert config.ai_provider() == "claude"
+    assert 'value="claude" checked' in page and "gemini-4-carbon" in page
+    assert "test-key-not-real" not in page            # keys are never shown, only whether they are set
+    r = client.post("/settings", data={"ai": "gemini"})
+    assert r.status_code == 302 and config.ai_provider() == "gemini"
+    assert 'value="gemini" checked' in client.get("/settings").get_data(as_text=True)
+    assert "Leave them all unticked and Gemini chooses" in client.get("/").get_data(as_text=True)
+    # only the key for the chosen AI is needed (plus ElevenLabs)
+    monkeypatch.setattr(config, "ANTHROPIC_API_KEY", "")
+    assert config.missing_keys() == []
+    monkeypatch.setattr(config, "GEMINI_API_KEY", "")
+    assert config.missing_keys() == ["GEMINI_API_KEY"]
+    assert "GEMINI_API_KEY" in client.get("/").get_data(as_text=True)
+    client.post("/settings", data={"ai": "nonsense"})
+    assert config.ai_provider() == "gemini"
+    client.post("/settings", data={"ai": "claude"})
+    assert config.missing_keys() == ["ANTHROPIC_API_KEY"]
+
+
+def no_render(monkeypatch):
+    """Run the reading and script writing for real (with the stand-ins), but skip the voice and the render."""
+    monkeypatch.setattr(worker, "_render", lambda *a, **k: None)
+
+
+def test_upload_form_has_the_advice_pulldown_and_focus_question(client):
+    page = client.get("/").get_data(as_text=True)
+    assert "If you are leading the team, what specific advice would you like to see?" in page
+    assert "Are there certain people on the team you would like to focus this analysis on?" in page
+    for t in ["Building Trust", "Obtaining Input", "Giving Feedback", "Persuading", "Managing Meetings",
+              "Innovating", "Delegating Tasks"]:
+        assert f'name="tasks" value="{t}"' in page
+    page = client.get("/country").get_data(as_text=True)
+    assert ("What specific advice would you like to see regarding the person(s) or culture(s) with which you are "
+            "comparing?") in page and 'name="tasks" value="Innovating"' in page
+
+
+def test_leader_video_with_chosen_advice_and_focus(client, monkeypatch):
+    from fake_claude import FakeClaude
+    no_render(monkeypatch)
+    data = {"screenshot": (io.BytesIO(KEIKO.read_bytes()), "shot.png"), "kind": "leader",
+            "tasks": ["Innovating", "Persuading", "Not an option"], "focus": "lisa, Bob"}
+    r = client.post("/projects", data=data, content_type="multipart/form-data")
+    pid = int(r.headers["Location"].rstrip("/").split("/")[-1])
+    run_all_jobs()
+    brief = db.read_json(pid, "brief.json")
+    assert brief["tasks"] == ["Persuading", "Innovating"]          # the client's order; unknown values dropped
+    assert brief["focus"] == ["Lisa"] and brief["focus_missing"] == ["Bob"]
+    prompt = FakeClaude.calls[-1]["messages"][0]["content"]
+    assert "asked for this analysis to focus on Lisa." in prompt
+    s = db.read_json(pid, "script.json")
+    from studio.pipeline import script
+    assert [n for n, _ in script.sections(s["units"])][1:3] == ["Persuading", "Innovating"]
+    circled = {n for f in s["frames"] if f["id"].endswith(("_g1", "_g2", "_g3")) for n in f.get("circles", [])}
+    assert circled == {"Lisa"}
+    page = client.get(f"/projects/{pid}").get_data(as_text=True)
+    assert "Bob was not found on the chart" in page
+
+
+def test_changing_advice_and_focus_on_the_values_page(client, monkeypatch):
+    no_render(monkeypatch)
+    pid = upload(client, TED)
+    run_all_jobs()
+    db.q("INSERT INTO videos (project_id, version, filename, duration, mock_voice, created) VALUES (?,?,?,?,?,?)",
+         (pid, 1, "x.mp4", 10, 0, 0))
+    page = client.get(f"/projects/{pid}?step=values").get_data(as_text=True)
+    assert 'name="focus" value="Mike"' in page and "Let Claude choose three" in page
+    values = db.read_json(pid, "values.json")
+    form = {"name": "Ted's team", "kind": "leader", "leader": "Ted", "action": "save", "topics_sent": "1",
+            "tasks": ["Delegating Tasks", "Building Trust"], "focus": ["Mike", "Ghost"]}
+    for k, person in enumerate(values["people"]):
+        form.update({f"p{k}-keep": "1", f"p{k}-name": person["name"], f"p{k}-color": person["color"],
+                     **{f"p{k}-v{r}": str(v) for r, v in enumerate(person["values"])}})
+    client.post(f"/projects/{pid}/values", data=form)
+    assert db.read_json(pid, "brief.json") == {"tasks": ["Building Trust", "Delegating Tasks"], "focus": ["Mike"]}
+    page = client.get(f"/projects/{pid}?step=values").get_data(as_text=True)
+    assert 'value="Mike" checked' in page and 'value="Delegating Tasks" checked' in page
+
+
+def test_individual_video_with_chosen_advice(client, monkeypatch):
+    no_render(monkeypatch)
+    pid = make_country(client, **{f"you{r}": "10" for r in range(5)}, **{f"c{r}": "70" for r in range(5)},
+                       country="Brazil", tasks=["Delegating Tasks", "Giving Feedback", "Innovating"])
+    run_all_jobs()
+    assert db.read_json(pid, "brief.json")["tasks"] == ["Giving Feedback", "Innovating", "Delegating Tasks"]
+    from studio.pipeline import script
+    s = db.read_json(pid, "script.json")
+    assert [n for n, _ in script.sections(s["units"])][2:5] == ["Giving Feedback", "Innovating", "Delegating Tasks"]
+    tasks = next(f for f in s["frames"] if f.get("kind") == "tasks")
+    assert tasks["items"] == ["Giving Feedback", "Innovating", "Delegating Tasks"]
+
+
+def test_whole_flow_with_gemini(client, monkeypatch):
+    from studio import config
+    from fake_claude import FakeClaude, FakeGemini
+    no_render(monkeypatch)
+    client.post("/settings", data={"ai": "gemini"})
+    monkeypatch.setattr(config, "ANTHROPIC_API_KEY", "")   # not needed when Gemini is chosen
+    pid = upload(client, KEIKO)
+    run_all_jobs()
+    assert db.q("SELECT status FROM projects WHERE id=?", (pid,), one=True)["status"] == "done"
+    assert [c["model"] for c in FakeGemini.calls] == ["gemini-4-carbon", "gemini-4-carbon"]
+    assert FakeGemini.calls[0]["contents"][0].inline_data.mime_type == "image/png"
+    assert FakeGemini.calls[0]["config"].response_mime_type == "application/json"
+    assert len(FakeClaude.calls) == 2 and all(c.get("model") is None for c in FakeClaude.calls)  # only via Gemini
+    assert db.read_json(pid, "script.json")["title"].startswith("Keiko leading the team")
 
 
 def make_country(client, **extra):

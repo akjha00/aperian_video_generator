@@ -91,15 +91,16 @@ def _side(v):
     return 0 if v < 40 else 1 if v > 60 else "middle"
 
 
-def _background(team, kind, leader):
+def _background(team, kind, leader, focus=None):
     """Source material from the GlobeSmart docs: dimension descriptions, FAQ points, and the advice that fits
-    where the people this video is about actually sit."""
+    where the people this video is about actually sit (only the people in focus, when some were chosen)."""
     people = team["people"]
     if kind == "leader" and leader in [p["name"] for p in people]:
         me = next(p for p in people if p["name"] == leader)
         others = [p for p in people if p["name"] != leader] or people
     else:
         me, others = None, people
+    others = [p for p in others if p["name"] in (focus or [])] or others
     tips = []
     for d in range(5):
         if me is not None:   # advice for working with the people furthest from the leader
@@ -177,12 +178,19 @@ def default_pauses(units):
         units[idx[-1]]["pause"] = True
 
 
-def write_script(team: dict, kind: str, leader: str | None, tasks=None) -> dict:
+def write_script(team: dict, kind: str, leader: str | None, tasks=None, focus=None) -> dict:
     if kind == "leader" and leader:   # the leader video follows the "Joyce leading her team" module
         from . import teamlead
-        return teamlead.write_script({**team, "leader": leader}, leader, tasks)
+        return teamlead.write_script({**team, "leader": leader}, leader, tasks, focus)
     names = [p["name"] for p in team["people"]]
     shape = LEADER_SHAPE.format(leader=leader) if kind == "leader" else TEAM_SHAPE
+    focus = [n for n in names if n in (focus or [])]
+    if focus and len(focus) < len(names):
+        who = focus[0] if len(focus) == 1 else ", ".join(focus[:-1]) + " and " + focus[-1]
+        shape += f"""
+- Focus: this analysis was asked to focus on {who}. Build the sections around where {'this person sits' if
+  len(focus) == 1 else 'these people sit'} compared with each other and with the rest of the team, and highlight
+  {'them' if len(focus) > 1 else 'this person'} in the frames. Mention others only as far as it helps."""
     prompt = f"""Write the narration script for a short narrated video about this team's GlobeSmart Profile.
 
 Placements, 0 = left end, 100 = right end:
@@ -192,7 +200,7 @@ Placements, 0 = left end, 100 = right end:
 
 {WORDING_RULES}
 
-{_background(team, kind, leader)}
+{_background(team, kind, leader, focus)}
 
 Output:
 - title: "Suggestions for a Team Leader - {leader}" for a leader video, otherwise "Team Profile - A Brief Overview".
@@ -213,17 +221,9 @@ Output:
 
 
 def ask(prompt, model_cls):
-    """One structured request to Claude."""
-    config.require_keys(voice=False)
-    import anthropic
-    client = anthropic.Anthropic(api_key=config.ANTHROPIC_API_KEY)
-    resp = client.messages.parse(
-        model=config.CLAUDE_MODEL,
-        max_tokens=16000,
-        output_config={"effort": "high"},
-        messages=[{"role": "user", "content": prompt}],
-        output_format=model_cls,
-    )
-    if resp.stop_reason == "refusal" or resp.parsed_output is None:
-        raise RuntimeError("Claude could not write this script. Try again, or edit the values.")
-    return resp.parsed_output
+    """One structured request to the AI chosen in Settings."""
+    from . import ai
+    out = ai.parse(prompt, model_cls)
+    if out is None:
+        raise RuntimeError(f"{config.ai_name()} could not write this script. Try again, or edit the values.")
+    return out
