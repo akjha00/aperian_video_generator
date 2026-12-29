@@ -49,7 +49,14 @@ _OLD_EXAMPLE_VOICE = "JBFqnCBsd6RMkjVDRZzb"
 ELEVENLABS_VOICE_ID = os.environ.get("ELEVENLABS_VOICE_ID", "").strip()
 if ELEVENLABS_VOICE_ID in ("", _OLD_EXAMPLE_VOICE):
     ELEVENLABS_VOICE_ID = DEFAULT_VOICE_ID
-ELEVENLABS_MODEL = os.environ.get("ELEVENLABS_MODEL", "eleven_multilingual_v2")
+# The narration models offered in Settings. v4 is ElevenLabs' most natural one (their advice for video narration).
+DEFAULT_VOICE_MODEL = "eleven_v4"
+VOICE_MODELS = {"eleven_v4": "Eleven v4 (most natural)", "eleven_multilingual_v2": "Multilingual v2 (older, steadier)"}
+# The earlier .env.example filled in multilingual v2, so an .env copied from it gets the new default too. To go back
+# to v2, choose it in Settings. Any other model named in .env is used, and offered in Settings.
+ELEVENLABS_MODEL = os.environ.get("ELEVENLABS_MODEL", "").strip()
+if ELEVENLABS_MODEL in ("", "eleven_multilingual_v2"):
+    ELEVENLABS_MODEL = DEFAULT_VOICE_MODEL
 
 DATA_DIR = pathlib.Path(os.environ.get("STUDIO_DATA_DIR", ROOT / "data")).resolve()
 
@@ -102,29 +109,65 @@ def _settings_path():
     return DATA_DIR / "settings.json"
 
 
-def ai_provider():
-    """'claude' or 'gemini'."""
+def _read_settings():
     import json
     try:
-        choice = json.loads(_settings_path().read_text()).get("ai")
+        data = json.loads(_settings_path().read_text())
     except (OSError, ValueError):
-        choice = None
-    choice = choice or os.environ.get("AI_PROVIDER", "claude").strip().lower()
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _save_setting(name, value):
+    import json
+    path = _settings_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({**_read_settings(), name: value}, indent=1))
+
+
+def ai_provider():
+    """'claude' or 'gemini'."""
+    choice = _read_settings().get("ai") or os.environ.get("AI_PROVIDER", "claude").strip().lower()
     return choice if choice in PROVIDERS else "claude"
 
 
 def set_ai_provider(choice):
-    import json
     if choice not in PROVIDERS:
         raise ValueError(choice)
-    path = _settings_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        data = json.loads(path.read_text())
-    except (OSError, ValueError):
-        data = {}
-    data["ai"] = choice
-    path.write_text(json.dumps(data, indent=1))
+    _save_setting("ai", choice)
+
+
+# Narration controls: name -> (lowest, highest, starting value), in the units ElevenLabs' website shows.
+# The starting values are ElevenLabs' own defaults.
+VOICE_CONTROLS = {"stability": (0, 100, 50), "similarity": (0, 100, 75), "style": (0, 100, 0), "speed": (0.7, 1.2, 1.0)}
+
+
+def voice_models():
+    """The models offered in Settings, including one named in .env."""
+    return {**VOICE_MODELS, ELEVENLABS_MODEL: VOICE_MODELS.get(ELEVENLABS_MODEL, ELEVENLABS_MODEL)}
+
+
+def _clean_voice(raw):
+    raw = raw if isinstance(raw, dict) else {}
+    out = {"model": raw.get("model") if raw.get("model") in voice_models() else ELEVENLABS_MODEL,
+           "custom": bool(raw.get("custom")), "boost": bool(raw.get("boost", True))}
+    for name, (low, high, start) in VOICE_CONTROLS.items():
+        try:
+            value = float(raw.get(name, start))
+        except (TypeError, ValueError):
+            value = start
+        out[name] = round(min(high, max(low, value)), 2) if value == value else start   # value != value: "nan"
+    return out
+
+
+def voice_prefs():
+    """The narration choices made in Settings. custom=False means: use the settings saved with the voice in
+    ElevenLabs."""
+    return _clean_voice(_read_settings().get("voice"))
+
+
+def set_voice_prefs(raw):
+    _save_setting("voice", _clean_voice(raw))
 
 
 def ai_name():

@@ -41,16 +41,43 @@ def _to_wav(src, dst):
                     "-c:a", "pcm_s16le", str(dst)])
 
 
+def _voice_settings(prefs):
+    """The voice_settings to send, or None to let ElevenLabs use the ones saved with the voice.
+    Eleven v4 only has stability and similarity; the others belong to the older models."""
+    if not prefs["custom"]:
+        return None
+    out = {"stability": prefs["stability"] / 100, "similarity_boost": prefs["similarity"] / 100}
+    if not prefs["model"].startswith("eleven_v4"):
+        out.update(style=prefs["style"] / 100, speed=prefs["speed"], use_speaker_boost=prefs["boost"])
+    return out
+
+
+def _context(prev_text, model):
+    """The words spoken just before this request, so the tone carries on. v3 doesn't accept them; v4 is reported to
+    take at most 100 characters, so it gets the last whole words that fit."""
+    if not prev_text or model == "eleven_v3":
+        return None
+    if model.startswith("eleven_v4") and len(prev_text) > 100:
+        return prev_text[-100:].partition(" ")[2] or None
+    return prev_text
+
+
 def _elevenlabs(text, prev_text, next_text, voice_id):
+    prefs = config.voice_prefs()
+    model = prefs["model"]
+    body = {"text": text, "model_id": model,
+            "previous_text": _context(prev_text, model), "next_text": next_text or None}
+    settings = _voice_settings(prefs)
+    if settings:
+        body["voice_settings"] = settings
     r = requests.post(
         f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}/with-timestamps",
         params={"output_format": "mp3_44100_128"},
         headers={"xi-api-key": config.ELEVENLABS_API_KEY, "Content-Type": "application/json"},
-        json={"text": text, "model_id": config.ELEVENLABS_MODEL,
-              "previous_text": prev_text or None, "next_text": next_text or None},
-        timeout=180)
+        json=body, timeout=180)
     if r.status_code != 200:
-        raise RuntimeError(f"ElevenLabs error {r.status_code}: {r.text[:300]}")
+        hint = " You can choose another voice model in Settings." if "model" in r.text.lower() else ""
+        raise RuntimeError(f"ElevenLabs error {r.status_code}: {r.text[:300]}{hint}")
     j = r.json()
     return base64.b64decode(j["audio_base64"]), j.get("alignment")
 

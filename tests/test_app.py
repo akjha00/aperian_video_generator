@@ -313,3 +313,22 @@ def io_png():
     p = pathlib.Path(tempfile.mkdtemp()) / "unknown.png"
     Image.new("RGB", (400, 300), "white").save(p)
     return p
+
+
+def test_narration_settings_are_saved_and_kept_in_range(client):
+    from studio import config
+    page = client.get("/settings").get_data(as_text=True)
+    assert 'value="eleven_v4" selected' in page and 'value="saved" checked' in page
+    client.post("/settings", data={"ai": "gemini"})
+    r = client.post("/settings/voice", data={"model": "eleven_multilingual_v2", "source": "custom", "stability": "30",
+                                             "similarity": "900", "style": "nan", "speed": "1.1"})
+    assert r.status_code == 302
+    assert config.voice_prefs() == {"model": "eleven_multilingual_v2", "custom": True, "boost": False, "stability": 30,
+                                    "similarity": 100, "style": 0, "speed": 1.1}
+    assert config.ai_provider() == "gemini"           # saving one setting keeps the other
+    client.post("/settings", data={"ai": "claude"})
+    assert config.voice_prefs()["stability"] == 30
+    page = client.get("/settings").get_data(as_text=True)
+    assert 'value="eleven_multilingual_v2" selected' in page and 'value="custom" checked' in page
+    client.post("/settings/voice", data={"model": "nonsense", "source": "saved"})
+    assert config.voice_prefs()["model"] == "eleven_v4" and not config.voice_prefs()["custom"]

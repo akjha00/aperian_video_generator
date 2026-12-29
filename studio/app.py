@@ -236,7 +236,8 @@ def delete(pid):
 def settings():
     keys = {name: config.has_key(name) for name in ("ANTHROPIC_API_KEY", "GEMINI_API_KEY", "ELEVENLABS_API_KEY")}
     return render_template("settings.html", provider=config.ai_provider(), keys=keys, tab="settings",
-                           models={"claude": config.CLAUDE_MODEL, "gemini": config.GEMINI_MODEL})
+                           models={"claude": config.CLAUDE_MODEL, "gemini": config.GEMINI_MODEL},
+                           voice=config.voice_prefs(), voice_models=config.voice_models())
 
 
 @app.post("/settings")
@@ -245,6 +246,15 @@ def save_settings():
     if choice in config.PROVIDERS:
         config.set_ai_provider(choice)
         flash(f"Videos will now be written with {config.PROVIDERS[choice]}.")
+    return redirect(url_for("settings"))
+
+
+@app.post("/settings/voice")
+def save_voice_settings():
+    form = request.form
+    config.set_voice_prefs({**{k: form[k] for k in config.VOICE_CONTROLS if k in form}, "model": form.get("model"),
+                            "custom": form.get("source") == "custom", "boost": bool(form.get("boost"))})
+    flash("Narration settings saved. They apply to videos made from now on.")
     return redirect(url_for("settings"))
 
 

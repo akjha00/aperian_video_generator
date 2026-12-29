@@ -103,6 +103,14 @@ and Gemini (`gemini-4-carbon` by default). The choice is kept in `data/settings.
 made from then on. To use other models, set `CLAUDE_MODEL` or `GEMINI_MODEL` in `.env`. The first time you
 update to this version, run `pip install -r requirements.txt` (it adds Google's `google-genai` package).
 
+### Settings: narration voice
+
+The narration uses ElevenLabs' `eleven_v4` model and, by default, the settings saved with the voice in the ElevenLabs
+account the API key belongs to. In Settings you can switch to the older `eleven_multilingual_v2`, or choose "Set them
+here" and copy the sliders from the ElevenLabs website: stability and similarity, plus style, speed and speaker boost
+for the older model (v4 doesn't have those). An `.env` that still names `eleven_multilingual_v2` (from the earlier
+`.env.example`) also gets v4; choose v2 in Settings to go back.
+
 ### Adding your keys
 
 1. Get an Anthropic API key (console.anthropic.com, Settings, API keys) or a Gemini API key
@@ -148,7 +156,7 @@ pytest -m "not slow"        # skips the video renders, about 10 seconds
 - `studio/pipeline/extract.py`: the AI reads the chart into structured JSON.
 - `studio/pipeline/script.py`: the AI writes the script and frame plan; the wording rules live here.
 - `studio/knowledge/`: the GlobeSmart background docs, as data the script writer uses.
-- `studio/pipeline/voice.py`: ElevenLabs narration, one request per paragraph, so switch times are exact.
+- `studio/pipeline/voice.py`: ElevenLabs narration, one request per section, cut in the pauses so switch times are exact.
 - `studio/pipeline/country.py` and `studio/engine/country_frames.py`: the individual (country comparison) script and its
   pictures (the two profiles, the task list, the zoomed descriptions, "Bridging the gaps").
 - `studio/pipeline/module.py` and `studio/templates/module.html`: the module player and its zip.

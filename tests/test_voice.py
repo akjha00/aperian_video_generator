@@ -155,3 +155,50 @@ def test_uploaded_recording_is_lined_up(tmp_path):
     assert [c["image"] for c in cues] == ["01_full", "02_risk"]
     assert cues[1]["start"] == pytest.approx(3.8 + 0.9 + 2.7 + 0.45, abs=0.3)
     assert len(info["report"]) == 3
+
+
+def _sent(monkeypatch, prev=""):
+    """What the app would send to ElevenLabs with the current Settings."""
+    sent = {}
+
+    class Resp:
+        status_code = 200
+        def json(self):
+            return {"audio_base64": "", "alignment": None}
+
+    monkeypatch.setattr(requests, "post", lambda url, **kw: sent.update(kw["json"]) or Resp())
+    REAL_ELEVENLABS("Hello.", prev, "", "v")
+    return sent
+
+
+def test_default_is_v4_with_the_voices_own_settings(monkeypatch):
+    sent = _sent(monkeypatch)
+    assert sent["model_id"] == "eleven_v4"
+    assert "voice_settings" not in sent    # ElevenLabs then uses the ones saved with the voice
+
+
+def test_custom_settings_send_only_what_the_model_has(monkeypatch):
+    mine = {"custom": True, "stability": "35", "similarity": 80, "style": 10, "speed": 0.95, "boost": True}
+    config.set_voice_prefs({**mine, "model": "eleven_v4"})
+    assert _sent(monkeypatch)["voice_settings"] == {"stability": 0.35, "similarity_boost": 0.8}
+    config.set_voice_prefs({**mine, "model": "eleven_multilingual_v2"})
+    sent = _sent(monkeypatch)
+    assert sent["model_id"] == "eleven_multilingual_v2"
+    assert sent["voice_settings"] == {"stability": 0.35, "similarity_boost": 0.8, "style": 0.1, "speed": 0.95,
+                                      "use_speaker_boost": True}
+
+
+def test_context_fits_the_model(monkeypatch):
+    prev = "word " * 60 + "the end."
+    short = _sent(monkeypatch, prev)["previous_text"]
+    assert len(short) <= 100 and prev.endswith(short) and short.startswith("word ")
+    config.set_voice_prefs({"model": "eleven_multilingual_v2"})
+    assert _sent(monkeypatch, prev)["previous_text"] == prev
+
+
+def test_model_error_points_to_settings(monkeypatch):
+    class Resp:
+        status_code = 403; text = "model not available on your plan"
+    monkeypatch.setattr(requests, "post", lambda url, **kw: Resp())
+    with pytest.raises(RuntimeError, match="another voice model in Settings"):
+        REAL_ELEVENLABS("Hi.", "", "", "v")
