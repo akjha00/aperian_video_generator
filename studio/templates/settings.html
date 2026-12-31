@@ -21,4 +21,53 @@
     ElevenLabs:
     {% if keys['ELEVENLABS_API_KEY'] %}<span style="color:var(--ok)">ELEVENLABS_API_KEY is set</span>{% else %}<span style="color:#A33">ELEVENLABS_API_KEY is missing</span>{% endif %}.</p>
 </div>
+
+<div class="card">
+  <h2>Narration voice</h2>
+  <p class="muted" style="margin-top:0">How ElevenLabs reads the script. To hear a change on an existing video, open its
+    Script step and make the video again.</p>
+  <form method="post" action="{{ url_for('save_voice_settings') }}" id="voice-form">
+    <label for="voice-model">Voice model</label>
+    <select name="model" id="voice-model">
+      {% for key, label in voice_models.items() %}<option value="{{ key }}" {{ 'selected' if voice.model == key }}>{{ label }}</option>{% endfor %}
+    </select>
+    <div style="margin:14px 0 6px">
+      <label class="check" style="display:flex;margin:0 0 10px">
+        <input type="radio" name="source" value="saved" {{ 'checked' if not voice.custom }}>
+        <span><strong>Use the voice's own settings</strong> <span class="muted small">· the ones saved with the voice in your ElevenLabs account</span></span></label>
+      <label class="check" style="display:flex;margin:0 0 10px">
+        <input type="radio" name="source" value="custom" {{ 'checked' if voice.custom }}>
+        <span><strong>Set them here</strong> <span class="muted small">· copy the sliders you like from the ElevenLabs website</span></span></label>
+    </div>
+    <div id="voice-controls">
+      {% macro slider(name, label, low, high, step, unit, help, old=False) %}
+      <div style="margin:0 0 14px;max-width:460px" {{ 'data-old-models' if old }}>
+        <label for="v-{{ name }}">{{ label }}: <output id="o-{{ name }}">{{ voice[name] if unit == '×' else voice[name]|round|int }}</output>{{ unit }}</label>
+        <input type="range" id="v-{{ name }}" name="{{ name }}" min="{{ low }}" max="{{ high }}" step="{{ step }}" value="{{ voice[name] }}"
+               style="width:100%" oninput="document.getElementById('o-{{ name }}').textContent = this.value">
+        <div class="muted small">{{ help }}</div>
+      </div>
+      {% endmacro %}
+      {{ slider('stability', 'Stability', 0, 100, 1, '%', 'Lower is more expressive and varied. Higher is steadier, and can sound flat.') }}
+      {{ slider('similarity', 'Similarity', 0, 100, 1, '%', 'How closely it follows the original voice. Lower it if you hear artifacts.') }}
+      {{ slider('style', 'Style exaggeration', 0, 100, 1, '%', 'ElevenLabs suggests leaving this at 0.', True) }}
+      {{ slider('speed', 'Speed', 0.7, 1.2, 0.01, '×', '1 is normal speed.', True) }}
+      <label class="check" data-old-models><input type="checkbox" name="boost" value="1" {{ 'checked' if voice.boost }}> Speaker boost</label>
+      <p class="muted small" data-v4>Eleven v4 has only these two controls. It takes its pace and feeling from the script itself.</p>
+    </div>
+    <button class="btn primary">Save narration settings</button>
+  </form>
+</div>
+<script>
+(function () {
+  var form = document.getElementById('voice-form');
+  function show() {
+    var v4 = form.model.value.indexOf('eleven_v4') === 0;
+    document.getElementById('voice-controls').style.display = form.source.value === 'custom' ? '' : 'none';
+    form.querySelectorAll('[data-old-models]').forEach(function (e) { e.style.display = v4 ? 'none' : ''; });
+    form.querySelectorAll('[data-v4]').forEach(function (e) { e.style.display = v4 ? '' : 'none'; });
+  }
+  form.addEventListener('change', show); show();
+})();
+</script>
 {% endblock %}
